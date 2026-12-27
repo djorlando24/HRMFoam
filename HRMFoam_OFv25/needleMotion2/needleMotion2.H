@@ -39,103 +39,80 @@ SourceFiles
 #ifndef needleMotion2_H
 #define needleMotion2_H
 
-#include "solidBodyMotionFunction.H"
 #include "interpolationTable.H"
+#include "solidBodyMotionFunction.H"
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-namespace Foam
-{
-namespace solidBodyMotionFunctions
-{
+namespace Foam {
+namespace solidBodyMotionFunctions {
 
 /*---------------------------------------------------------------------------*\
                       Class needleMotion2 Declaration
 \*---------------------------------------------------------------------------*/
 
-class needleMotion2
-:
-    public solidBodyMotionFunction
-{
-    // Private data
+class needleMotion2 : public solidBodyMotionFunction {
+  // Private data
 
-        //- Motion amplitude
-        vector amplitude_;
+  //- Motion amplitude
+  vector amplitude_;
 
-        //- Motion period
-        scalar period_;
+  //- Motion period
+  scalar period_;
 
-        //- Axis of displacement
-        vector axis_;
+  //- Axis of displacement
+  vector axis_;
 
-        //- Interpolation table
-        interpolationTable<scalar> table_;
+  //- Interpolation table
+  interpolationTable<scalar> table_;
 
-        //- Interpolation table for side motion
-        interpolationTable<vector> sideTable_;
+  //- Interpolation table for side motion
+  interpolationTable<vector> sideTable_;
 
+  // Private Member Functions
 
-    // Private Member Functions
+  //- Disallow copy construct
+  needleMotion2(const needleMotion2&);
 
-        //- Disallow copy construct
-        needleMotion2(const needleMotion2&);
+  //- Disallow default bitwise assignment
+  void operator=(const needleMotion2&);
 
-        //- Disallow default bitwise assignment
-        void operator=(const needleMotion2&);
+  //- Calculate position
+  vector calcPosition(const scalar t) const;
 
-        //- Calculate position
-        vector calcPosition(const scalar t) const;
+ public:
+  //- Runtime type information
+  TypeName("needleMotion2");
 
+  // Constructors
 
-public:
+  //- Construct from components
+  needleMotion2(const dictionary& SBMFCoeffs, const Time& runTime);
 
-    //- Runtime type information
-    TypeName("needleMotion2");
+  virtual autoPtr<solidBodyMotionFunction> clone() const {
+    return autoPtr<solidBodyMotionFunction>(
+        new needleMotion2(SBMFCoeffs_, time_));
+  }
 
+  // Destructor
 
-    // Constructors
+  virtual ~needleMotion2();
 
-        //- Construct from components
-        needleMotion2
-        (
-            const dictionary& SBMFCoeffs,
-            const Time& runTime
-        );
+  // Member Functions
 
-        virtual autoPtr<solidBodyMotionFunction> clone() const
-        {
-            return autoPtr<solidBodyMotionFunction>
-            (
-                new needleMotion2
-                (
-                    SBMFCoeffs_,
-                    time_
-                )
-            );
-        }
+  //- Return the solid-body motion transformation septernion
+  virtual septernion transformation() const;
 
+  //- Return the solid-body motion velocity
+  virtual septernion velocity() const;
 
-    // Destructor
-
-        virtual ~needleMotion2();
-
-
-    // Member Functions
-
-        //- Return the solid-body motion transformation septernion
-        virtual septernion transformation() const;
-
-        //- Return the solid-body motion velocity
-        virtual septernion velocity() const;
-
-        //- Update properties from given dictionary
-        virtual bool read(const dictionary& SBMFCoeffs);
+  //- Update properties from given dictionary
+  virtual bool read(const dictionary& SBMFCoeffs);
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace solidBodyMotionFunctions
-} // End namespace Foam
+}  // End namespace solidBodyMotionFunctions
+}  // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

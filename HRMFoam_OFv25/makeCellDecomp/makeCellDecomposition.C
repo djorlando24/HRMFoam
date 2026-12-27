@@ -23,106 +23,76 @@ License
     Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA
 
 Application
-    makeCellDecomposition 
+    makeCellDecomposition
 
 Description
-    Under certain conditions one need precise control of how cells are 
-    distributed over processors. This tool reads in cell sets named 
+    Under certain conditions one need precise control of how cells are
+    distributed over processors. This tool reads in cell sets named
     processor0, processor1 ... and creates a cellDecomposition file that
     can be used with the manual decomposition method in decomposePar.
 
 Usage
-    
+
 
 \*---------------------------------------------------------------------------*/
 
-#include "fvCFD.H"
-#include "argList.H"
 #include "Time.H"
+#include "argList.H"
 #include "cellSet.H"
+#include "fvCFD.H"
 #include "fvMesh.H"
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 //  Main program:
-int main(int argc, char *argv[])
-{
-#   include "setRootCase.H"
-#   include "createTime.H"
-#   include "createMesh.H"
+int main(int argc, char* argv[]) {
+#include "createMesh.H"
+#include "createTime.H"
+#include "setRootCase.H"
 
-// TO DO: Make the app write a labelList file in the constant directory instead of this:
+  // TO DO: Make the app write a labelList file in the constant directory
+  // instead of this:
 
-    labelList procIds(mesh.cells().size(), 0);
-    
-    volScalarField procID
-    (
-        IOobject
-        (
-            "cellDecomposition",
-            runTime.timeName(),
-            mesh,
-            IOobject::NO_READ,
-            IOobject::AUTO_WRITE
-        ),
-        mesh,
-        dimensionedScalar("zero", dimless, 0.0)
-    );
+  labelList procIds(mesh.cells().size(), 0);
 
-    int ID = 0;
-    while(true)
-    {
-        if (!exists(mesh.time().path()/topoSet::localPath(mesh, "processor"+Foam::name(ID)))) 
-        {
-            Info << "No more processor cellSets found. Stopping." << endl;
-            break;
-        }
+  volScalarField procID(IOobject("cellDecomposition", runTime.timeName(), mesh,
+                                 IOobject::NO_READ, IOobject::AUTO_WRITE),
+                        mesh, dimensionedScalar("zero", dimless, 0.0));
 
-        Info << "Adding processor" << ID << endl;
-        cellSet processorID(mesh, "processor"+Foam::name(ID));
-          for
-          (
-            cellSet::const_iterator iter = processorID.begin();
-            iter != processorID.end();
-            ++iter
-          )
-          {
-             procID[iter.key()] = ID;
-             procIds[iter.key()] = ID;
-          }
-
-        ID++;
+  int ID = 0;
+  while (true) {
+    if (!exists(mesh.time().path() /
+                topoSet::localPath(mesh, "processor" + Foam::name(ID)))) {
+      Info << "No more processor cellSets found. Stopping." << endl;
+      break;
     }
 
-    procID.write();
-    Info << nl << "Wrote volScalarField "
-         << procID.name() << " for visualization."
-         << endl;
+    Info << "Adding processor" << ID << endl;
+    cellSet processorID(mesh, "processor" + Foam::name(ID));
+    for (cellSet::const_iterator iter = processorID.begin();
+         iter != processorID.end(); ++iter) {
+      procID[iter.key()] = ID;
+      procIds[iter.key()] = ID;
+    }
 
+    ID++;
+  }
 
-    labelIOList cellDecomposition
-    (
-        IOobject
-        (
-            "cellDecomposition",
-            mesh.facesInstance(),
-            mesh,
-            IOobject::NO_READ,
-            IOobject::NO_WRITE,
-            false
-         ),
-         procIds
-     );
+  procID.write();
+  Info << nl << "Wrote volScalarField " << procID.name()
+       << " for visualization." << endl;
 
-    cellDecomposition.write();
-    Info << nl << "Wrote decomposition to "
-         << cellDecomposition.objectPath()
-         << " for use in manual decomposition.\n" << endl;
+  labelIOList cellDecomposition(
+      IOobject("cellDecomposition", mesh.facesInstance(), mesh,
+               IOobject::NO_READ, IOobject::NO_WRITE, false),
+      procIds);
 
-    
-    return 0;
+  cellDecomposition.write();
+  Info << nl << "Wrote decomposition to " << cellDecomposition.objectPath()
+       << " for use in manual decomposition.\n"
+       << endl;
+
+  return 0;
 }
-
 
 // ************************************************************************* //

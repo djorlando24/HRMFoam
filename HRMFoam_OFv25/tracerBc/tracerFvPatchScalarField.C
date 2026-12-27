@@ -23,149 +23,103 @@ License
     Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA
 
 \*---------------------------------------------------------------------------*/
-#include "tracerFvPatchScalarField.H"
-#include "fvPatchFieldMapper.H"
-#include "addToRunTimeSelectionTable.H"
-#include "volFields.H"
-#include "surfaceFields.H"
 #include "./propReader/refprop/refprop.H"
 #include "./propReader/utrc/utrc.H"
-
+#include "addToRunTimeSelectionTable.H"
+#include "fvPatchFieldMapper.H"
+#include "surfaceFields.H"
+#include "tracerFvPatchScalarField.H"
+#include "volFields.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-namespace Foam
-{
-
+namespace Foam {
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-tracerFvPatchScalarField::tracerFvPatchScalarField
-(
-    const fvPatch& p,
-    const DimensionedField<scalar, volMesh>& iF
-)
-:
-    mixedFvPatchScalarField(p, iF),
-    phiName_("phi")
-{
+tracerFvPatchScalarField::tracerFvPatchScalarField(
+    const fvPatch& p, const DimensionedField<scalar, volMesh>& iF)
+    : mixedFvPatchScalarField(p, iF), phiName_("phi") {
+  this->refValue() = pTraits<scalar>::zero;
+  this->refGrad() = pTraits<scalar>::zero;
+  this->valueFraction() = 0.0;
+}
+
+tracerFvPatchScalarField::tracerFvPatchScalarField(
+    const tracerFvPatchScalarField& ptf, const fvPatch& p,
+    const DimensionedField<scalar, volMesh>& iF,
+    const fvPatchFieldMapper& mapper)
+    : mixedFvPatchScalarField(ptf, p, iF, mapper), phiName_(ptf.phiName_) {}
+
+tracerFvPatchScalarField::tracerFvPatchScalarField(
+    const fvPatch& p, const DimensionedField<scalar, volMesh>& iF,
+    const dictionary& dict)
+    : mixedFvPatchField<scalar>(p, iF), phiName_("phi") {
+  if (dict.found("inletValue"))
+    this->refValue() = Field<scalar>("inletValue", dict, p.size());
+  else
     this->refValue() = pTraits<scalar>::zero;
-    this->refGrad() = pTraits<scalar>::zero;
-    this->valueFraction() = 0.0;
+
+  //    if (dict.found("value"))
+  //    {
+  //        fvPatchField<scalar>::operator=
+  //        (
+  //            Field<scalar>("value", dict, p.size())
+  //        );
+  //    }
+  //    else
+  //    {
+  fvPatchField<scalar>::operator=(this->refValue());
+  //    }
+
+  this->refGrad() = pTraits<scalar>::zero;
+  this->valueFraction() = 0.0;
+
+  if (dict.found("phi")) {
+    dict.lookup("phi") >> phiName_;
+  }
 }
 
+tracerFvPatchScalarField::tracerFvPatchScalarField(
+    const tracerFvPatchScalarField& ptf)
+    : mixedFvPatchScalarField(ptf), phiName_(ptf.phiName_) {}
 
-tracerFvPatchScalarField::tracerFvPatchScalarField
-(
+tracerFvPatchScalarField::tracerFvPatchScalarField(
     const tracerFvPatchScalarField& ptf,
-    const fvPatch& p,
-    const DimensionedField<scalar, volMesh>& iF,
-    const fvPatchFieldMapper& mapper
-)
-:
-    mixedFvPatchScalarField(ptf, p, iF, mapper),
-    phiName_(ptf.phiName_)
-{}
-
-
-tracerFvPatchScalarField::tracerFvPatchScalarField
-(
-    const fvPatch& p,
-    const DimensionedField<scalar, volMesh>& iF,
-    const dictionary& dict
-)
-:
-    mixedFvPatchField<scalar>(p, iF),
-    phiName_("phi")
-{
-
-
-    if (dict.found("inletValue"))
-         this->refValue() = Field<scalar>("inletValue", dict, p.size());
-    else
-         this->refValue() = pTraits<scalar>::zero;
-   
-
-//    if (dict.found("value"))
-//    {
-//        fvPatchField<scalar>::operator=
-//        (
-//            Field<scalar>("value", dict, p.size())
-//        );
-//    }
-//    else
-//    {
-        fvPatchField<scalar>::operator=(this->refValue());
-//    }
-
-    this->refGrad() = pTraits<scalar>::zero;
-    this->valueFraction() = 0.0;
-
-    if (dict.found("phi"))
-    {
-        dict.lookup("phi") >> phiName_;
-    }
-}
-
-
-tracerFvPatchScalarField::tracerFvPatchScalarField
-(
-    const tracerFvPatchScalarField& ptf
-)
-:
-    mixedFvPatchScalarField(ptf),
-    phiName_(ptf.phiName_)
-{}
-
-
-tracerFvPatchScalarField::tracerFvPatchScalarField
-(
-    const tracerFvPatchScalarField& ptf,
-    const DimensionedField<scalar, volMesh>& iF
-)
-:
-    mixedFvPatchScalarField(ptf, iF),
-    phiName_(ptf.phiName_)
-{}
-
+    const DimensionedField<scalar, volMesh>& iF)
+    : mixedFvPatchScalarField(ptf, iF), phiName_(ptf.phiName_) {}
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
+void tracerFvPatchScalarField::updateCoeffs() {
+  if (updated()) {
+    return;
+  }
 
-void tracerFvPatchScalarField::updateCoeffs()
-{
-   if (updated())
-   {
-       return;
-   }
-  
-    
-   //fvsPatchField<scalar> phip = this->patch().lookupPatchField<surfaceScalarField>(phiName_);
-   const auto& phip = this->patch().lookupPatchField<surfaceScalarField>(phiName_);
-         
-   this->refValue() = pTraits<scalar>::zero;
-   this->valueFraction() = 1- pos(phip);
-   this->refGrad() = pTraits<scalar>::zero;
-     
-   mixedFvPatchScalarField::updateCoeffs();
+  // fvsPatchField<scalar> phip =
+  // this->patch().lookupPatchField<surfaceScalarField>(phiName_);
+  const auto& phip =
+      this->patch().lookupPatchField<surfaceScalarField>(phiName_);
+
+  this->refValue() = pTraits<scalar>::zero;
+  this->valueFraction() = 1 - pos(phip);
+  this->refGrad() = pTraits<scalar>::zero;
+
+  mixedFvPatchScalarField::updateCoeffs();
 }
 
-
-void tracerFvPatchScalarField::write(Ostream& os) const
-{
-    fvPatchField<scalar>::write(os);
-    if (phiName_ != "phi")
-    {
-        os.writeKeyword("phi")
-            << phiName_ << token::END_STATEMENT << nl;
-    }
-    this->refValue().writeEntry("inletValue", os);
-    this->writeEntry("value", os);
+void tracerFvPatchScalarField::write(Ostream& os) const {
+  fvPatchField<scalar>::write(os);
+  if (phiName_ != "phi") {
+    os.writeKeyword("phi") << phiName_ << token::END_STATEMENT << nl;
+  }
+  this->refValue().writeEntry("inletValue", os);
+  this->writeEntry("value", os);
 }
 
 makePatchTypeField(fvPatchScalarField, tracerFvPatchScalarField);
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace Foam
+}  // End namespace Foam
 
 // ************************************************************************* //

@@ -55,133 +55,97 @@ SourceFiles
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-namespace Foam
-{
-namespace compressible
-{
-namespace RASModels
-{
+namespace Foam {
+namespace compressible {
+namespace RASModels {
 
 /*---------------------------------------------------------------------------*\
                            Class kEps Declaration
 \*---------------------------------------------------------------------------*/
 
-class kEps
-:
-    public RASModel
-{
-    // Private data
+class kEps : public RASModel {
+  // Private data
 
-        // Model coefficients
+  // Model coefficients
 
-            dimensionedScalar Cmu_;
-            dimensionedScalar C1_;
-            dimensionedScalar C2_;
-            dimensionedScalar C3_;
-            dimensionedScalar sigmak_;
-            dimensionedScalar sigmaEps_;
-            dimensionedScalar Prt_;
+  dimensionedScalar Cmu_;
+  dimensionedScalar C1_;
+  dimensionedScalar C2_;
+  dimensionedScalar C3_;
+  dimensionedScalar sigmak_;
+  dimensionedScalar sigmaEps_;
+  dimensionedScalar Prt_;
 
-        // Fields
+  // Fields
 
-            volScalarField k_;
-            volScalarField epsilon_;
-            volScalarField mut_;
-            volScalarField alphat_;
+  volScalarField k_;
+  volScalarField epsilon_;
+  volScalarField mut_;
+  volScalarField alphat_;
 
+ public:
+  //- Runtime type information
+  TypeName("kEps");
 
+  // Constructors
 
-public:
+  //- Construct from components
+  kEps(const volScalarField& rho, const volVectorField& U,
+       const surfaceScalarField& phi, const basicThermo& thermophysicalModel);
 
-    //- Runtime type information
-    TypeName("kEps");
+  //- Destructor
+  virtual ~kEps() {}
 
-    // Constructors
+  // Member Functions
 
-        //- Construct from components
-        kEps
-        (
-            const volScalarField& rho,
-            const volVectorField& U,
-            const surfaceScalarField& phi,
-            const basicThermo& thermophysicalModel
-        );
+  //- Return the effective diffusivity for k
+  tmp<volScalarField> DkEff() const {
+    return tmp<volScalarField>(
+        new volScalarField("DkEff", mut_ / sigmak_ + mu()));
+  }
 
+  //- Return the effective diffusivity for epsilon
+  tmp<volScalarField> DepsilonEff() const {
+    return tmp<volScalarField>(
+        new volScalarField("DepsilonEff", mut_ / sigmaEps_ + mu()));
+  }
 
-    //- Destructor
-    virtual ~kEps()
-    {}
+  //- Return the turbulence viscosity
+  virtual tmp<volScalarField> mut() const { return mut_; }
 
+  //- Return the effective turbulent thermal diffusivity
+  virtual tmp<volScalarField> alphaEff() const {
+    return tmp<volScalarField>(
+        new volScalarField("alphaEff", alphat_ + alpha()));
+  }
 
-    // Member Functions
+  //- Return the turbulence kinetic energy
+  virtual tmp<volScalarField> k() const { return k_; }
 
-        //- Return the effective diffusivity for k
-        tmp<volScalarField> DkEff() const
-        {
-            return tmp<volScalarField>
-            (
-                new volScalarField("DkEff", mut_/sigmak_ + mu())
-            );
-        }
+  //- Return the turbulence kinetic energy dissipation rate
+  virtual tmp<volScalarField> epsilon() const { return epsilon_; }
 
-        //- Return the effective diffusivity for epsilon
-        tmp<volScalarField> DepsilonEff() const
-        {
-            return tmp<volScalarField>
-            (
-                new volScalarField("DepsilonEff", mut_/sigmaEps_ + mu())
-            );
-        }
+  //- Return the Reynolds stress tensor
+  virtual tmp<volSymmTensorField> R() const;
 
-        //- Return the turbulence viscosity
-        virtual tmp<volScalarField> mut() const
-        {
-            return mut_;
-        }
+  //- Return the effective stress tensor including the laminar stress
+  virtual tmp<volSymmTensorField> devRhoReff() const;
 
-        //- Return the effective turbulent thermal diffusivity
-        virtual tmp<volScalarField> alphaEff() const
-        {
-            return tmp<volScalarField>
-            (
-                new volScalarField("alphaEff", alphat_ + alpha())
-            );
-        }
+  //- Return the source term for the momentum equation
+  virtual tmp<fvVectorMatrix> divDevRhoReff(volVectorField& U) const;
 
-        //- Return the turbulence kinetic energy
-        virtual tmp<volScalarField> k() const
-        {
-            return k_;
-        }
+  //- Solve the turbulence equations and correct the turbulence viscosity
+  virtual void correct();
 
-        //- Return the turbulence kinetic energy dissipation rate
-        virtual tmp<volScalarField> epsilon() const
-        {
-            return epsilon_;
-        }
-
-        //- Return the Reynolds stress tensor
-        virtual tmp<volSymmTensorField> R() const;
-
-        //- Return the effective stress tensor including the laminar stress
-        virtual tmp<volSymmTensorField> devRhoReff() const;
-
-        //- Return the source term for the momentum equation
-        virtual tmp<fvVectorMatrix> divDevRhoReff(volVectorField& U) const;
-
-        //- Solve the turbulence equations and correct the turbulence viscosity
-        virtual void correct();
-
-        //- Read RASProperties dictionary
-        virtual bool read();
+  //- Read RASProperties dictionary
+  virtual bool read();
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace RASModels
-} // End namespace compressible
-} // End namespace Foam
+}  // End namespace RASModels
+}  // End namespace compressible
+}  // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

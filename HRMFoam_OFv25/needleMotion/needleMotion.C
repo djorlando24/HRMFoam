@@ -24,102 +24,69 @@ License
 
 \*---------------------------------------------------------------------------*/
 
-#include "needleMotion.H"
 #include "addToRunTimeSelectionTable.H"
+#include "needleMotion.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
-namespace Foam
-{
-namespace solidBodyMotionFunctions
-{
-    defineTypeNameAndDebug(needleMotion, 0);
-    addToRunTimeSelectionTable
-    (
-        solidBodyMotionFunction,
-        needleMotion,
-        dictionary
-    );
-};
-};
-
+namespace Foam {
+namespace solidBodyMotionFunctions {
+defineTypeNameAndDebug(needleMotion, 0);
+addToRunTimeSelectionTable(solidBodyMotionFunction, needleMotion, dictionary);
+};  // namespace solidBodyMotionFunctions
+};  // namespace Foam
 
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
-Foam::vector
-Foam::solidBodyMotionFunctions::needleMotion::calcPosition
-(
-   const scalar t
-) const
-{
-    return (table_(t)* axis_);
+Foam::vector Foam::solidBodyMotionFunctions::needleMotion::calcPosition(
+    const scalar t) const {
+  return (table_(t) * axis_);
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::solidBodyMotionFunctions::needleMotion::needleMotion
-(
-    const dictionary& SBMFCoeffs,
-    const Time& runTime
-)
-:
-    solidBodyMotionFunction(SBMFCoeffs, runTime),
-    axis_(SBMFCoeffs_.lookup("axis")),
-    table_(SBMFCoeffs_)
-{
-    axis_.normalise();
+Foam::solidBodyMotionFunctions::needleMotion::needleMotion(
+    const dictionary& SBMFCoeffs, const Time& runTime)
+    : solidBodyMotionFunction(SBMFCoeffs, runTime),
+      axis_(SBMFCoeffs_.lookup("axis")),
+      table_(SBMFCoeffs_) {
+  axis_.normalise();
 }
-
 
 // * * * * * * * * * * * * * * * * Destructors * * * * * * * * * * * * * * * //
 
-Foam::solidBodyMotionFunctions::needleMotion::~needleMotion()
-{}
-
+Foam::solidBodyMotionFunctions::needleMotion::~needleMotion() {}
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
-Foam::septernion
-Foam::solidBodyMotionFunctions::needleMotion::transformation() const
-{
-    scalar t = time_.value();
+Foam::septernion Foam::solidBodyMotionFunctions::needleMotion::transformation()
+    const {
+  scalar t = time_.value();
 
-    septernion TR(calcPosition(t), quaternion::I);
+  septernion TR(calcPosition(t), quaternion::I);
 
-    Info<< "solidBodyMotionFunctions::needleMotion::transformation(): "
-        << "Time = " << t << " transformation: " << TR << endl;
+  Info << "solidBodyMotionFunctions::needleMotion::transformation(): "
+       << "Time = " << t << " transformation: " << TR << endl;
 
-    return TR;
+  return TR;
 }
 
+Foam::septernion Foam::solidBodyMotionFunctions::needleMotion::velocity()
+    const {
+  scalar t = time_.value();
+  scalar dt = time_.deltaT().value();
 
-Foam::septernion
-Foam::solidBodyMotionFunctions::needleMotion::velocity() const
-{
-    scalar t = time_.value();
-    scalar dt = time_.deltaT().value();
+  septernion TV((calcPosition(t + dt) - calcPosition(t)) / dt,
+                quaternion::zero);
 
-
-    septernion TV
-    (
-        (calcPosition(t + dt) - calcPosition(t))/dt,
-        quaternion::zero
-    );
-
-    return TV;
+  return TV;
 }
 
+bool Foam::solidBodyMotionFunctions::needleMotion::read(
+    const dictionary& SBMFCoeffs) {
+  SBMFCoeffs_.lookup("axis") >> axis_;
 
-bool Foam::solidBodyMotionFunctions::needleMotion::read
-(
-    const dictionary& SBMFCoeffs
-)
-{
-    SBMFCoeffs_.lookup("axis") >> axis_;
-
-    return true;
+  return true;
 }
-
 
 // ************************************************************************* //

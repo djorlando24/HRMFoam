@@ -36,87 +36,75 @@ SourceFiles
 #ifndef injNeedleTopoFvMesh_H
 #define injNeedleTopoFvMesh_H
 
-#include "topoChangerFvMesh.H"
-#include "motionSolver.H"
 #include "interpolationTable.H"
+#include "motionSolver.H"
+#include "topoChangerFvMesh.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-namespace Foam
-{
+namespace Foam {
 
 /*---------------------------------------------------------------------------*\
                        Class injNeedleTopoFvMesh Declaration
 \*---------------------------------------------------------------------------*/
 
-class injNeedleTopoFvMesh
-:
-    public topoChangerFvMesh
-{
-    // Private data
+class injNeedleTopoFvMesh : public topoChangerFvMesh {
+  // Private data
 
-        //- Motion dictionary
-        dictionary motionDict_;
+  //- Motion dictionary
+  dictionary motionDict_;
 
+  // Private Member Functions
 
-    // Private Member Functions
+  //- Disallow default bitwise copy construct
+  injNeedleTopoFvMesh(const injNeedleTopoFvMesh&);
 
-        //- Disallow default bitwise copy construct
-        injNeedleTopoFvMesh(const injNeedleTopoFvMesh&);
+  //- Disallow default bitwise assignment
+  void operator=(const injNeedleTopoFvMesh&);
 
-        //- Disallow default bitwise assignment
-        void operator=(const injNeedleTopoFvMesh&);
+  //- Add valve layering zones and modifiers
+  void addZonesAndModifiers();
 
+  //- Make layering modifiers live
+  void makeLayersLive();
 
-        //- Add valve layering zones and modifiers
-        void addZonesAndModifiers();
+  //- Make sliding modifiers live
+  void makeSlidersLive();
 
-        //- Make layering modifiers live
-        void makeLayersLive();
+  //- Return true if sliders are attached
+  bool attached() const;
 
-        //- Make sliding modifiers live
-        void makeSlidersLive();
+  //- Return new point field
+  tmp<pointField> newPoints() const;
 
-        //- Return true if sliders are attached
-        bool attached() const;
+  //- Axis of displacement
+  vector axis_;
 
-        //- Return new point field
-        tmp<pointField> newPoints() const;
+  //- Interpolation table
+  interpolationTable<scalar> table_;
 
-        //- Axis of displacement
-        vector axis_;
+ public:
+  //- Runtime type information
+  TypeName("injNeedleTopoFvMesh");
 
-        //- Interpolation table
-        interpolationTable<scalar> table_;
+  // Constructors
 
+  //- Construct from database
+  explicit injNeedleTopoFvMesh(const IOobject& io);
 
-public:
+  // Destructor
 
-    //- Runtime type information
-    TypeName("injNeedleTopoFvMesh");
+  virtual ~injNeedleTopoFvMesh();
 
+  // Member Functions
 
-    // Constructors
-
-        //- Construct from database
-        explicit injNeedleTopoFvMesh(const IOobject& io);
-
-
-    // Destructor
-
-        virtual ~injNeedleTopoFvMesh();
-
-
-    // Member Functions
-
-        //- Update the mesh for both mesh motion and topology change
-        virtual bool update();
+  //- Update the mesh for both mesh motion and topology change
+  virtual bool update();
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace Foam
+}  // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

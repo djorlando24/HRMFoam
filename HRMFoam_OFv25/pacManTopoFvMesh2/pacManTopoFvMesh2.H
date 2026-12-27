@@ -48,85 +48,73 @@ SourceFiles
 #ifndef pacManTopoFvMesh2_H
 #define pacManTopoFvMesh2_H
 
-#include "topoChangerFvMesh.H"
 #include "solidBodyMotionFunction.H"
+#include "topoChangerFvMesh.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-namespace Foam
-{
+namespace Foam {
 
 /*---------------------------------------------------------------------------*\
                       Class pacManTopoFvMesh2 Declaration
 \*---------------------------------------------------------------------------*/
 
-class pacManTopoFvMesh2
-:
-    public topoChangerFvMesh
-{
-    // Private data
+class pacManTopoFvMesh2 : public topoChangerFvMesh {
+  // Private data
 
-        //- Dynamic mesh dictionary
-        dictionary dict_;
+  //- Dynamic mesh dictionary
+  dictionary dict_;
 
-        //- Moving cell zone name
-        word movingCellsName_;
+  //- Moving cell zone name
+  word movingCellsName_;
 
-        //- Front face zone name
-        word frontFacesName_;
+  //- Front face zone name
+  word frontFacesName_;
 
+  //- Motion control function
+  autoPtr<solidBodyMotionFunction> SBMFPtr_;
 
-        //- Motion control function
-        autoPtr<solidBodyMotionFunction> SBMFPtr_;
+  //- Vertex motion mask
+  scalarField motionMask_;
 
-        //- Vertex motion mask
-        scalarField motionMask_;
+  label nLayers_;
 
-        label nLayers_;
+  // Private Member Functions
 
-    // Private Member Functions
+  //- Disallow default bitwise copy construct
+  pacManTopoFvMesh2(const pacManTopoFvMesh2&);
 
-        //- Disallow default bitwise copy construct
-        pacManTopoFvMesh2(const pacManTopoFvMesh2&);
+  //- Disallow default bitwise assignment
+  void operator=(const pacManTopoFvMesh2&);
 
-        //- Disallow default bitwise assignment
-        void operator=(const pacManTopoFvMesh2&);
+  //- Add mixer zones and modifiers
+  void addZonesAndModifiers();
 
+  //- Mark motion vertices
+  tmp<scalarField> calcMotionMask() const;
 
-        //- Add mixer zones and modifiers
-        void addZonesAndModifiers();
+ public:
+  //- Runtime type information
+  TypeName("pacManTopoFvMesh2");
 
-        //- Mark motion vertices
-        tmp<scalarField> calcMotionMask() const;
+  // Constructors
 
+  //- Construct from database
+  explicit pacManTopoFvMesh2(const IOobject& io);
 
-public:
+  // Destructor
 
-    //- Runtime type information
-    TypeName("pacManTopoFvMesh2");
+  virtual ~pacManTopoFvMesh2();
 
+  // Member Functions
 
-    // Constructors
-
-        //- Construct from database
-        explicit pacManTopoFvMesh2(const IOobject& io);
-
-
-    // Destructor
-
-        virtual ~pacManTopoFvMesh2();
-
-
-    // Member Functions
-
-        //- Update the mesh for both mesh motion and topology change
-        virtual bool update();
+  //- Update the mesh for both mesh motion and topology change
+  virtual bool update();
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace Foam
+}  // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

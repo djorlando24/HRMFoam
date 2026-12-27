@@ -42,105 +42,90 @@ SourceFiles
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-namespace Foam
-{
+namespace Foam {
 
 /*---------------------------------------------------------------------------*\
                      Class processorMeshes Declaration
 \*---------------------------------------------------------------------------*/
 
-class processorMeshes
-{
-    // Private data
+class processorMeshes {
+  // Private data
 
-        //- Processor databases
-        PtrList<Time>& databases_;
+  //- Processor databases
+  PtrList<Time>& databases_;
 
-        const word meshName_;
+  const word meshName_;
 
-        //- List of processor meshes
-        PtrList<fvMesh> meshes_;
+  //- List of processor meshes
+  PtrList<fvMesh> meshes_;
 
-        //- List of processor point addressing lists
-        PtrList<labelIOList> pointProcAddressing_;
+  //- List of processor point addressing lists
+  PtrList<labelIOList> pointProcAddressing_;
 
-        //- List of processor face addressing lists
-        PtrList<labelIOList> faceProcAddressing_;
+  //- List of processor face addressing lists
+  PtrList<labelIOList> faceProcAddressing_;
 
-        //- List of processor cell addressing lists
-        PtrList<labelIOList> cellProcAddressing_;
+  //- List of processor cell addressing lists
+  PtrList<labelIOList> cellProcAddressing_;
 
-        //- List of processor boundary addressing lists
-        PtrList<labelIOList> boundaryProcAddressing_;
+  //- List of processor boundary addressing lists
+  PtrList<labelIOList> boundaryProcAddressing_;
 
+  // Private Member Functions
 
-    // Private Member Functions
+  //- Disallow default bitwise copy construct
+  processorMeshes(const processorMeshes&);
 
-        //- Disallow default bitwise copy construct
-        processorMeshes(const processorMeshes&);
+  //- Disallow default bitwise assignment
+  void operator=(const processorMeshes&);
 
-        //- Disallow default bitwise assignment
-        void operator=(const processorMeshes&);
+  //- Read all meshes
+  void readMeshes();
 
+  //- Read addressing
+  void readAddressing();
 
-        //- Read all meshes
-        void readMeshes();
+ public:
+  // Constructors
 
-        //- Read addressing
-        void readAddressing();
+  //- Construct from components
+  processorMeshes(PtrList<Time>& databases, const word& meshName);
 
+  // Member Functions
 
-public:
+  //- Update the meshes based on the mesh files saved in
+  //  time directories
+  fvMesh::readUpdateState readUpdate();
 
-    // Constructors
+  //- Reconstruct point position after motion in parallel
+  void reconstructPoints(fvMesh& mesh);
 
-        //- Construct from components
-        processorMeshes(PtrList<Time>& databases, const word& meshName);
+  PtrList<fvMesh>& meshes() { return meshes_; }
 
+  //- Return point-processor addressing arrays
+  const PtrList<labelIOList>& pointProcAddressing() const {
+    return pointProcAddressing_;
+  }
 
-    // Member Functions
+  //- Return face-processor addressing arrays
+  const PtrList<labelIOList>& faceProcAddressing() const {
+    return faceProcAddressing_;
+  }
 
-        //- Update the meshes based on the mesh files saved in
-        //  time directories
-        fvMesh::readUpdateState readUpdate();
+  //- Return cell-processor addressing arrays
+  const PtrList<labelIOList>& cellProcAddressing() const {
+    return cellProcAddressing_;
+  }
 
-        //- Reconstruct point position after motion in parallel
-        void reconstructPoints(fvMesh& mesh);
-
-        PtrList<fvMesh>& meshes()
-        {
-            return meshes_;
-        }
-
-        //- Return point-processor addressing arrays
-        const PtrList<labelIOList>& pointProcAddressing() const
-        {
-            return pointProcAddressing_;
-        }
-
-        //- Return face-processor addressing arrays
-        const PtrList<labelIOList>& faceProcAddressing() const
-        {
-            return faceProcAddressing_;
-        }
-
-        //- Return cell-processor addressing arrays
-        const PtrList<labelIOList>& cellProcAddressing() const
-        {
-            return cellProcAddressing_;
-        }
-
-        //- Return boundary-processor addressing arrays
-        const PtrList<labelIOList>& boundaryProcAddressing() const
-        {
-            return boundaryProcAddressing_;
-        }
+  //- Return boundary-processor addressing arrays
+  const PtrList<labelIOList>& boundaryProcAddressing() const {
+    return boundaryProcAddressing_;
+  }
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace Foam
+}  // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

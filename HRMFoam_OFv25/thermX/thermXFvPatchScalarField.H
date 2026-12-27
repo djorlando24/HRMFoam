@@ -26,8 +26,9 @@ Class
     Foam::thermXFvPatchField
 
 Description
-    Foam::thermXFvPatchField retrieves the equilibrium quality, xbar, and sets 
-    the incoming value of x equal to xbar.  For outgoing flow, a zero gradient BC is used.
+    Foam::thermXFvPatchField retrieves the equilibrium quality, xbar, and sets
+    the incoming value of x equal to xbar.  For outgoing flow, a zero gradient
+BC is used.
 
 SourceFiles
     thermXFvPatchField.C
@@ -41,113 +42,76 @@ SourceFiles
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-namespace Foam
-{
+namespace Foam {
 
 /*---------------------------------------------------------------------------*\
                      Class thermXFvPatch Declaration
 \*---------------------------------------------------------------------------*/
 
-class thermXFvPatchScalarField
-:
-    public mixedFvPatchScalarField
-{
+class thermXFvPatchScalarField : public mixedFvPatchScalarField {
+ protected:
+  // Protected data
 
-protected:
+  word phiName_;
 
-    // Protected data
+ public:
+  //- Runtime type information
+  TypeName("thermX");
 
-        word phiName_;
+  // Constructors
 
+  //- Construct from patch and internal field
+  thermXFvPatchScalarField(const fvPatch&,
+                           const DimensionedField<scalar, volMesh>&);
 
-public:
+  //- Construct from patch, internal field and dictionary
+  thermXFvPatchScalarField(const fvPatch&,
+                           const DimensionedField<scalar, volMesh>&,
+                           const dictionary&);
 
-    //- Runtime type information
-    TypeName("thermX");
+  //- Construct by mapping given thermXFvPatchField onto a new patch
+  thermXFvPatchScalarField(const thermXFvPatchScalarField&, const fvPatch&,
+                           const DimensionedField<scalar, volMesh>&,
+                           const fvPatchFieldMapper&);
 
+  //- Construct as copy
+  thermXFvPatchScalarField(const thermXFvPatchScalarField&);
 
-    // Constructors
+  //- Construct and return a clone
+  virtual tmp<fvPatchScalarField> clone() const {
+    return tmp<fvPatchScalarField>(new thermXFvPatchScalarField(*this));
+  }
 
-        //- Construct from patch and internal field
-        thermXFvPatchScalarField
-        (
-            const fvPatch&,
-            const DimensionedField<scalar, volMesh>&
-        );
+  //- Construct as copy setting internal field reference
+  thermXFvPatchScalarField(const thermXFvPatchScalarField&,
+                           const DimensionedField<scalar, volMesh>&);
 
-        //- Construct from patch, internal field and dictionary
-        thermXFvPatchScalarField
-        (
-            const fvPatch&,
-            const DimensionedField<scalar, volMesh>&,
-            const dictionary&
-        );
+  //- Construct and return a clone setting internal field reference
+  virtual tmp<fvPatchScalarField> clone(
+      const DimensionedField<scalar, volMesh>& iF) const {
+    return tmp<fvPatchScalarField>(new thermXFvPatchScalarField(*this, iF));
+  }
 
-        //- Construct by mapping given thermXFvPatchField onto a new patch
-        thermXFvPatchScalarField
-        (
-            const thermXFvPatchScalarField&,
-            const fvPatch&,
-            const DimensionedField<scalar, volMesh>&,
-            const fvPatchFieldMapper&
-        );
+  // Member functions
 
-        //- Construct as copy
-        thermXFvPatchScalarField
-        (
-            const thermXFvPatchScalarField&
-        );
+  //- Update the coefficients associated with the patch field
+  //        virtual void updateCoeffs();
 
-        //- Construct and return a clone
-        virtual tmp<fvPatchScalarField > clone() const
-        {
-            return tmp<fvPatchScalarField >
-            (
-                new thermXFvPatchScalarField(*this)
-            );
-        }
+  virtual void updateCoeffs();
 
-        //- Construct as copy setting internal field reference
-        thermXFvPatchScalarField
-        (
-            const thermXFvPatchScalarField&,
-            const DimensionedField<scalar, volMesh>&
-        );
-
-        //- Construct and return a clone setting internal field reference
-        virtual tmp<fvPatchScalarField> clone
-        (
-            const DimensionedField<scalar, volMesh>& iF
-        ) const
-        {
-            return tmp<fvPatchScalarField>
-            (
-                new thermXFvPatchScalarField(*this, iF)
-            );
-        }
-
-
-    // Member functions
-
-        //- Update the coefficients associated with the patch field
-//        virtual void updateCoeffs();
-
-        virtual void updateCoeffs();
-
-        //- Write
-        virtual void write(Ostream&) const;
+  //- Write
+  virtual void write(Ostream&) const;
 };
 
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+}  // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace Foam
-
-// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-
-//#ifdef NoRepository
-//#   include "thermXFvPatchField.C"
-//#endif
+// #ifdef NoRepository
+// #   include "thermXFvPatchField.C"
+// #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -1,19 +1,11 @@
-#include"thermoBase.H"
+#include "thermoBase.H"
 
-namespace Foam
-{
+namespace Foam {
 
-defineTypeNameAndDebug(thermoBase,0);
+defineTypeNameAndDebug(thermoBase, 0);
 defineRunTimeSelectionTable(thermoBase, dictionary);
 
-
-
 thermoBase::thermoBase(const volVectorField& U, const IOobject& thermPoint)
-:
-IOdictionary(thermPoint)
-{}
+    : IOdictionary(thermPoint) {}
 
-
-} //end namespace foam
-
-
+}  // namespace Foam

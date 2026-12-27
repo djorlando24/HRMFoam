@@ -24,539 +24,348 @@ License
 
 \*---------------------------------------------------------------------------*/
 
-#include "injNeedleTopoFvMesh.H"
-#include "slidingInterface.H"
-#include "layerAdditionRemoval.H"
-#include "pointField.H"
-#include "mapPolyMesh.H"
-#include "polyTopoChange.H"
-#include "volMesh.H"
 #include "addToRunTimeSelectionTable.H"
+#include "injNeedleTopoFvMesh.H"
+#include "layerAdditionRemoval.H"
+#include "mapPolyMesh.H"
+#include "pointField.H"
+#include "polyTopoChange.H"
+#include "slidingInterface.H"
+#include "volMesh.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
-namespace Foam
-{
-    defineTypeNameAndDebug(injNeedleTopoFvMesh, 0);
+namespace Foam {
+defineTypeNameAndDebug(injNeedleTopoFvMesh, 0);
 
-    addToRunTimeSelectionTable
-    (
-        topoChangerFvMesh,
-        injNeedleTopoFvMesh,
-        IOobject
-    );
-}
-
+addToRunTimeSelectionTable(topoChangerFvMesh, injNeedleTopoFvMesh, IOobject);
+}  // namespace Foam
 
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
-void Foam::injNeedleTopoFvMesh::addZonesAndModifiers()
-{
-    // Add zones and modifiers for motion action
+void Foam::injNeedleTopoFvMesh::addZonesAndModifiers() {
+  // Add zones and modifiers for motion action
 
-    if
-    (
-        pointZones().size() > 0
-     || faceZones().size() > 0
-     || cellZones().size() > 0
-    )
-    {
-        Info<< "void injNeedleTopoFvMesh::addZonesAndModifiers() : "
-            << "Zones and modifiers already present.  Skipping."
-            << endl;
+  if (pointZones().size() > 0 || faceZones().size() > 0 ||
+      cellZones().size() > 0) {
+    Info << "void injNeedleTopoFvMesh::addZonesAndModifiers() : "
+         << "Zones and modifiers already present.  Skipping." << endl;
 
-        if (topoChanger_.size() == 0)
-        {
-            FatalErrorIn
-            (
-                "void injNeedleTopoFvMesh::addZonesAndModifiers()"
-            )   << "Mesh modifiers not read properly"
-                << abort(FatalError);
-        }
-
-        return;
+    if (topoChanger_.size() == 0) {
+      FatalErrorIn("void injNeedleTopoFvMesh::addZonesAndModifiers()")
+          << "Mesh modifiers not read properly" << abort(FatalError);
     }
 
-    Info<< "Time = " << time().timeName() << endl
-        << "Adding zones and modifiers to the mesh" << endl;
+    return;
+  }
 
-    // Add zones
-    List<pointZone*> pz(1);
-    List<faceZone*> fz(6);
-    List<cellZone*> cz(0);
+  Info << "Time = " << time().timeName() << endl
+       << "Adding zones and modifiers to the mesh" << endl;
 
-         label nPointZones = 0;
-       label nFaceZones = 0;
+  // Add zones
+  List<pointZone*> pz(1);
+  List<faceZone*> fz(6);
+  List<cellZone*> cz(0);
 
+  label nPointZones = 0;
+  label nFaceZones = 0;
 
-    // Add an empty zone for cut points
+  // Add an empty zone for cut points
 
-    pz[nPointZones] = new pointZone
-    (
-        "cutPointZone",
-        labelList(0),
-        nPointZones,
-        pointZones()
-    );
+  pz[nPointZones] =
+      new pointZone("cutPointZone", labelList(0), nPointZones, pointZones());
 
-    nPointZones++;
-    // Do face zones for slider
+  nPointZones++;
+  // Do face zones for slider
 
-    // Inner slider
-    const word innerSliderName(motionDict_.subDict("slider").lookup("inside"));
-    const polyPatch& innerSlider =
-        boundaryMesh()[boundaryMesh().findPatchID(innerSliderName)];
+  // Inner slider
+  const word innerSliderName(motionDict_.subDict("slider").lookup("inside"));
+  const polyPatch& innerSlider =
+      boundaryMesh()[boundaryMesh().findPatchID(innerSliderName)];
 
-    labelList isf(innerSlider.size());
+  labelList isf(innerSlider.size());
 
-    //include face ids of all faces in the patch
-    forAll (isf, i)
-    {
-        isf[i] = innerSlider.start() + i;
-    }
+  // include face ids of all faces in the patch
+  forAll(isf, i) { isf[i] = innerSlider.start() + i; }
 
-    fz[nFaceZones] = new faceZone
-    (
-        "insideSliderZone",
-        isf,
-        boolList(innerSlider.size(), false),
-        nFaceZones,
-        faceZones()
-    );
+  fz[nFaceZones] =
+      new faceZone("insideSliderZone", isf, boolList(innerSlider.size(), false),
+                   nFaceZones, faceZones());
 
   nFaceZones++;
 
-    // Outer slider
-    const word outerSliderName
-    (
-        motionDict_.subDict("slider").lookup("outside")
-    );
+  // Outer slider
+  const word outerSliderName(motionDict_.subDict("slider").lookup("outside"));
 
-    const polyPatch& outerSlider =
-        boundaryMesh()[boundaryMesh().findPatchID(outerSliderName)];
+  const polyPatch& outerSlider =
+      boundaryMesh()[boundaryMesh().findPatchID(outerSliderName)];
 
-    labelList osf(outerSlider.size());
+  labelList osf(outerSlider.size());
 
-    //include face ids of all faces in the patch
-    forAll (osf, i)
-    {
-        osf[i] = outerSlider.start() + i;
-    }
+  // include face ids of all faces in the patch
+  forAll(osf, i) { osf[i] = outerSlider.start() + i; }
 
-    fz[nFaceZones] = new faceZone
-    (
-        "outsideSliderZone",
-        osf,
-        boolList(outerSlider.size(), false),
-        nFaceZones,
-        faceZones()
-    );
+  fz[nFaceZones] = new faceZone("outsideSliderZone", osf,
+                                boolList(outerSlider.size(), false), nFaceZones,
+                                faceZones());
 
-   nFaceZones++;
+  nFaceZones++;
 
-    // Add empty zone for cut faces
-    fz[nFaceZones] = new faceZone
-    (
-        "cutFaceZone",
-        labelList(0),
-        boolList(0, false),
-        nFaceZones,
-        faceZones()
-    );
+  // Add empty zone for cut faces
+  fz[nFaceZones] = new faceZone("cutFaceZone", labelList(0), boolList(0, false),
+                                nFaceZones, faceZones());
 
-   nFaceZones++;
+  nFaceZones++;
 
+  // Add face zone for layer addition
+  const word layerPatchName(motionDict_.subDict("layer").lookup("needle"));
 
-    // Add face zone for layer addition
-    const word layerPatchName
-    (
-        motionDict_.subDict("layer").lookup("needle")
-    );
+  const polyPatch& layerPatch =
+      boundaryMesh()[boundaryMesh().findPatchID(layerPatchName)];
 
-    const polyPatch& layerPatch =
-        boundaryMesh()[boundaryMesh().findPatchID(layerPatchName)];
+  labelList lpf(layerPatch.size());
 
-    labelList lpf(layerPatch.size());
+  forAll(lpf, i) { lpf[i] = layerPatch.start() + i; }
 
+  fz[nFaceZones] =
+      new faceZone("needleLayerZone", lpf, boolList(layerPatch.size(), true),
+                   nFaceZones, faceZones());
 
-    forAll (lpf, i)
-    {
-        lpf[i] = layerPatch.start() + i;
-    }
+  nFaceZones++;
 
-    fz[nFaceZones] = new faceZone
-    (
-        "needleLayerZone",
-        lpf,
-        boolList(layerPatch.size(), true),
-        nFaceZones,
-        faceZones()
-    );
+  // additng ggi zones
 
-   nFaceZones++;
+  Info << "Adding zone 1 for ggi" << endl;
+  const word Ggi1Name(motionDict_.subDict("nonConformal").lookup("patch1"));
 
+  const polyPatch& GgiPatch1 =
+      boundaryMesh()[boundaryMesh().findPatchID(Ggi1Name)];
 
+  labelList GgiPatch1Labels(GgiPatch1.size(), GgiPatch1.start());
 
+  forAll(GgiPatch1Labels, i) { GgiPatch1Labels[i] += i; }
 
-   //additng ggi zones
+  fz[nFaceZones] = new faceZone(GgiPatch1.name() + "Zone", GgiPatch1Labels,
+                                boolList(GgiPatch1Labels.size(), false),
+                                nFaceZones, faceZones());
+  nFaceZones++;
 
-   Info << "Adding zone 1 for ggi" << endl;
-   const word Ggi1Name
-   (
-       motionDict_.subDict("nonConformal").lookup("patch1")
-   );
+  Info << "Adding zone 2 for ggi" << endl;
 
-   const polyPatch& GgiPatch1 =
-            boundaryMesh()[boundaryMesh().findPatchID(Ggi1Name)];
+  const word Ggi2Name(motionDict_.subDict("nonConformal").lookup("patch2"));
 
-   labelList GgiPatch1Labels(GgiPatch1.size(), GgiPatch1.start());
+  const polyPatch& GgiPatch2 =
+      boundaryMesh()[boundaryMesh().findPatchID(Ggi2Name)];
 
+  labelList GgiPatch2Labels(GgiPatch2.size(), GgiPatch2.start());
 
-   forAll (GgiPatch1Labels, i)
-   {
-          GgiPatch1Labels[i] += i;
-   }
+  forAll(GgiPatch2Labels, i) { GgiPatch2Labels[i] += i; }
 
+  fz[nFaceZones] = new faceZone(GgiPatch2.name() + "Zone", GgiPatch2Labels,
+                                boolList(GgiPatch2Labels.size(), false),
+                                nFaceZones, faceZones());
+  nFaceZones++;
 
-   fz[nFaceZones] =
-        new faceZone
-           (
-                GgiPatch1.name()+"Zone",
-                GgiPatch1Labels,
-                boolList(GgiPatch1Labels.size(), false),
-                nFaceZones,
-                faceZones()
-           );
-   nFaceZones++;
+  Info << "Adding point and face zones" << endl;
+  fz.setSize(nFaceZones);
+  pz.setSize(nPointZones);
 
+  addZones(pz, fz, cz);
 
-   Info << "Adding zone 2 for ggi" << endl;
+  // Add topology modifiers
+  topoChanger_.setSize(2);
+  topoChanger_.set(
+      0, new slidingInterface(
+             "needleSlider", 0, topoChanger_, "outsideSliderZone",
+             "insideSliderZone", "cutPointZone", "cutFaceZone", outerSliderName,
+             innerSliderName,
+             slidingInterface::INTEGRAL,  // Edge matching algorithm
+             true,                        // Attach-detach action
+             intersection::VISIBLE        // Projection algorithm
+             ));
 
-   const word Ggi2Name
-   (
-        motionDict_.subDict("nonConformal").lookup("patch2")
-   );
+  topoChanger_.set(
+      1, new layerAdditionRemoval(
+             "needleLayer", 1, topoChanger_, "needleLayerZone",
+             readScalar(motionDict_.subDict("layer").lookup("minThickness")),
+             readScalar(motionDict_.subDict("layer").lookup("maxThickness"))));
 
-   const polyPatch& GgiPatch2 =
-         boundaryMesh()[boundaryMesh().findPatchID(Ggi2Name)];
-
-   labelList GgiPatch2Labels(GgiPatch2.size(), GgiPatch2.start());
-
-
-   forAll (GgiPatch2Labels, i)
-        {
-              GgiPatch2Labels[i] += i;
-        }
-
-
-   fz[nFaceZones] =
-      new faceZone
-         (
-             GgiPatch2.name()+"Zone",
-             GgiPatch2Labels,
-             boolList(GgiPatch2Labels.size(), false),
-             nFaceZones,
-            faceZones()
-         );
-   nFaceZones++;
-
-
-
-   Info << "Adding point and face zones" << endl;
-   fz.setSize(nFaceZones);
-   pz.setSize(nPointZones);
-
-   addZones(pz, fz, cz);
-
-   // Add topology modifiers
-   topoChanger_.setSize(2);
-   topoChanger_.set
-   (
-    0,
-    new slidingInterface
-       (
-            "needleSlider",
-            0,
-            topoChanger_,
-            "outsideSliderZone",
-            "insideSliderZone",
-            "cutPointZone",
-            "cutFaceZone",
-            outerSliderName,
-            innerSliderName,
-            slidingInterface::INTEGRAL,   // Edge matching algorithm
-            true,                         // Attach-detach action
-            intersection::VISIBLE         // Projection algorithm
-       )
-   );
-
-
-
-   topoChanger_.set
-    (
-        1,
-        new layerAdditionRemoval
-        (
-            "needleLayer",
-            1,
-            topoChanger_,
-            "needleLayerZone",
-            readScalar
-            (
-                motionDict_.subDict("layer").lookup("minThickness")
-            ),
-            readScalar
-            (
-                motionDict_.subDict("layer").lookup("maxThickness")
-            )
-        )
-    );
-
-    // Write mesh and modifiers
-   topoChanger_.writeOpt() = IOobject::AUTO_WRITE;
-   topoChanger_.write();
-   write();
+  // Write mesh and modifiers
+  topoChanger_.writeOpt() = IOobject::AUTO_WRITE;
+  topoChanger_.write();
+  write();
 }
 
+void Foam::injNeedleTopoFvMesh::makeLayersLive() {
+  const polyTopoChanger& topoChanges = topoChanger_;
 
-void Foam::injNeedleTopoFvMesh::makeLayersLive()
-{
-    const polyTopoChanger& topoChanges = topoChanger_;
-
-    // Enable layering
-    forAll (topoChanges, modI)
-    {
-        if (isA<layerAdditionRemoval>(topoChanges[modI]))
-        {
-            topoChanges[modI].enable();
-        }
-        else if (isA<slidingInterface>(topoChanges[modI]))
-        {
-            topoChanges[modI].disable();
-        }
-        else
-        {
-            FatalErrorIn("void injNeedleTopoFvMesh::makeLayersLive()")
-                << "Don't know what to do with mesh modifier "
-                << modI << " of type " << topoChanges[modI].type()
-                << abort(FatalError);
-        }
+  // Enable layering
+  forAll(topoChanges, modI) {
+    if (isA<layerAdditionRemoval>(topoChanges[modI])) {
+      topoChanges[modI].enable();
+    } else if (isA<slidingInterface>(topoChanges[modI])) {
+      topoChanges[modI].disable();
+    } else {
+      FatalErrorIn("void injNeedleTopoFvMesh::makeLayersLive()")
+          << "Don't know what to do with mesh modifier " << modI << " of type "
+          << topoChanges[modI].type() << abort(FatalError);
     }
+  }
 }
 
+void Foam::injNeedleTopoFvMesh::makeSlidersLive() {
+  const polyTopoChanger& topoChanges = topoChanger_;
 
-void Foam::injNeedleTopoFvMesh::makeSlidersLive()
-{
-    const polyTopoChanger& topoChanges = topoChanger_;
-
-    // Enable sliding interface
-    forAll (topoChanges, modI)
-    {
-        if (isA<layerAdditionRemoval>(topoChanges[modI]))
-        {
-            topoChanges[modI].disable();
-        }
-        else if (isA<slidingInterface>(topoChanges[modI]))
-        {
-            topoChanges[modI].enable();
-        }
-        else
-        {
-            FatalErrorIn("void injNeedleTopoFvMesh::makeLayersLive()")
-                << "Don't know what to do with mesh modifier "
-                << modI << " of type " << topoChanges[modI].type()
-                << abort(FatalError);
-        }
+  // Enable sliding interface
+  forAll(topoChanges, modI) {
+    if (isA<layerAdditionRemoval>(topoChanges[modI])) {
+      topoChanges[modI].disable();
+    } else if (isA<slidingInterface>(topoChanges[modI])) {
+      topoChanges[modI].enable();
+    } else {
+      FatalErrorIn("void injNeedleTopoFvMesh::makeLayersLive()")
+          << "Don't know what to do with mesh modifier " << modI << " of type "
+          << topoChanges[modI].type() << abort(FatalError);
     }
+  }
 }
 
+bool Foam::injNeedleTopoFvMesh::attached() const {
+  const polyTopoChanger& topoChanges = topoChanger_;
 
-bool Foam::injNeedleTopoFvMesh::attached() const
-{
-    const polyTopoChanger& topoChanges = topoChanger_;
+  bool result = false;
 
-    bool result = false;
-
-    forAll (topoChanges, modI)
-    {
-        if (isA<slidingInterface>(topoChanges[modI]))
-        {
-            result =
-                result
-             || refCast<const slidingInterface>(topoChanges[modI]).attached();
-        }
+  forAll(topoChanges, modI) {
+    if (isA<slidingInterface>(topoChanges[modI])) {
+      result = result ||
+               refCast<const slidingInterface>(topoChanges[modI]).attached();
     }
+  }
 
-    // Check thal all sliders are in sync (debug only)
-    forAll (topoChanges, modI)
-    {
-        if (isA<slidingInterface>(topoChanges[modI]))
-        {
-            if
-            (
-                result
-             != refCast<const slidingInterface>(topoChanges[modI]).attached()
-            )
-            {
-                FatalErrorIn("bool injNeedleTopoFvMesh::attached() const")
-                    << "Slider " << modI << " named "
-                    << topoChanges[modI].name()
-                    << " out of sync: Should be" << result
-                    << abort(FatalError);
-            }
-        }
+  // Check thal all sliders are in sync (debug only)
+  forAll(topoChanges, modI) {
+    if (isA<slidingInterface>(topoChanges[modI])) {
+      if (result !=
+          refCast<const slidingInterface>(topoChanges[modI]).attached()) {
+        FatalErrorIn("bool injNeedleTopoFvMesh::attached() const")
+            << "Slider " << modI << " named " << topoChanges[modI].name()
+            << " out of sync: Should be" << result << abort(FatalError);
+      }
     }
+  }
 
-    return result;
+  return result;
 }
 
+Foam::tmp<Foam::pointField> Foam::injNeedleTopoFvMesh::newPoints() const {
+  tmp<pointField> tnewPoints(new pointField(points()));
 
-Foam::tmp<Foam::pointField> Foam::injNeedleTopoFvMesh::newPoints() const
-{
-    tmp<pointField> tnewPoints
-    (
-        new pointField(points())
-    );
+  pointField& np = tnewPoints.ref();
 
-    pointField& np = tnewPoints.ref();
+  const word layerPatchName(motionDict_.subDict("layer").lookup("needle"));
 
-    const word layerPatchName
-    (
-        motionDict_.subDict("layer").lookup("needle")
-    );
+  const polyPatch& layerPatch =
+      boundaryMesh()[boundaryMesh().findPatchID(layerPatchName)];
 
-    const polyPatch& layerPatch =
-        boundaryMesh()[boundaryMesh().findPatchID(layerPatchName)];
+  const labelList& patchPoints = layerPatch.meshPoints();
 
-    const labelList& patchPoints = layerPatch.meshPoints();
+  const Time& t = time();
 
+  scalar newVal = table_(t.value());
+  scalar oldVal = table_(t.value() - t.deltaT().value());
 
-    const Time& t =time();
+  forAll(patchPoints, ppI) {
+    np[patchPoints[ppI]] += (axis_ * (newVal - oldVal));
+  }
 
-    scalar newVal = table_(t.value());
-    scalar oldVal = table_(t.value() - t.deltaT().value());
-
-
-    forAll (patchPoints, ppI)
-    {
-
-          np[patchPoints[ppI]] += ( axis_ * (newVal - oldVal) );
-
-    }
-
-    return tnewPoints;
+  return tnewPoints;
 }
-
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 // Construct from components
 Foam::injNeedleTopoFvMesh::injNeedleTopoFvMesh(const IOobject& io)
-:
-    topoChangerFvMesh(io),
-    motionDict_
-    (
-        IOdictionary
-        (
-            IOobject
-            (
-                "dynamicMeshDict",
-                time().constant(),
-                *this,
-                IOobject::MUST_READ,
-                IOobject::NO_WRITE
-            )
-        ).subDict(typeName + "Coeffs")
-    ),
-    axis_(motionDict_.subDict("needleMotion").lookup("axis")),
-    table_(motionDict_.subDict("needleMotion"))
-{
-    addZonesAndModifiers();
+    : topoChangerFvMesh(io),
+      motionDict_(
+          IOdictionary(IOobject("dynamicMeshDict", time().constant(), *this,
+                                IOobject::MUST_READ, IOobject::NO_WRITE))
+              .subDict(typeName + "Coeffs")),
+      axis_(motionDict_.subDict("needleMotion").lookup("axis")),
+      table_(motionDict_.subDict("needleMotion")) {
+  addZonesAndModifiers();
 
-    axis_.normalise();
+  axis_.normalise();
 }
-
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
-Foam::injNeedleTopoFvMesh::~injNeedleTopoFvMesh()
-{}
-
+Foam::injNeedleTopoFvMesh::~injNeedleTopoFvMesh() {}
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-bool Foam::injNeedleTopoFvMesh::update()
-{
-    // Detaching the interface
-    if (attached())
-    {
-        Info << "Decoupling sliding interfaces" << endl;
-        makeSlidersLive();
-
-        // Changing topology by hand
-        topoChanger_.changeMesh(false);
-    }
-    else
-    {
-        Info << "Sliding interfaces decoupled" << endl;
-    }
-
-    // Perform layer action and mesh motion
-    makeLayersLive();
-
-    // Changing topology by hand
-    {
-        autoPtr<mapPolyMesh> topoChangeMap2 = topoChanger_.changeMesh(false);
-
-//        if (topoChangeMap2->morphing())
-        {
-            if (topoChangeMap2->hasMotionPoints())
-            {
-                Info << "Topology change; executing pre-motion" << endl;
-                movePoints(topoChangeMap2->preMotionPoints());
-            }
-        }
-    }
-
-    // Move points
-    movePoints(newPoints());
-
-    // Attach the interface
-    Info << "Coupling sliding interfaces" << endl;
+bool Foam::injNeedleTopoFvMesh::update() {
+  // Detaching the interface
+  if (attached()) {
+    Info << "Decoupling sliding interfaces" << endl;
     makeSlidersLive();
 
     // Changing topology by hand
+    topoChanger_.changeMesh(false);
+  } else {
+    Info << "Sliding interfaces decoupled" << endl;
+  }
+
+  // Perform layer action and mesh motion
+  makeLayersLive();
+
+  // Changing topology by hand
+  {
+    autoPtr<mapPolyMesh> topoChangeMap2 = topoChanger_.changeMesh(false);
+
+    //        if (topoChangeMap2->morphing())
     {
-        // Grab old points to correct the motion
-        pointField oldPointsNew(oldPoints());
-
-        autoPtr<mapPolyMesh> topoChangeMap3 = topoChanger_.changeMesh(false);
-
-        if (true) // if (topoChangeMap3->morphing())
-        {
-            if (debug)
-            {
-                Info << "Moving points post slider attach" << endl;
-            }
-
-            pointField newPoints(points());
-            pointField mappedOldPointsNew(newPoints.size());
-
-            mappedOldPointsNew.map(oldPointsNew, topoChangeMap3->pointMap());
-
-            // Solve the correct mesh motion to make sure motion fluxes
-            // are solved for and not mapped
-            movePoints(mappedOldPointsNew);
-            resetMotion();
-            setV0();
-            movePoints(newPoints);
-        }
+      if (topoChangeMap2->hasMotionPoints()) {
+        Info << "Topology change; executing pre-motion" << endl;
+        movePoints(topoChangeMap2->preMotionPoints());
+      }
     }
+  }
 
-    return true;
+  // Move points
+  movePoints(newPoints());
+
+  // Attach the interface
+  Info << "Coupling sliding interfaces" << endl;
+  makeSlidersLive();
+
+  // Changing topology by hand
+  {
+    // Grab old points to correct the motion
+    pointField oldPointsNew(oldPoints());
+
+    autoPtr<mapPolyMesh> topoChangeMap3 = topoChanger_.changeMesh(false);
+
+    if (true)  // if (topoChangeMap3->morphing())
+    {
+      if (debug) {
+        Info << "Moving points post slider attach" << endl;
+      }
+
+      pointField newPoints(points());
+      pointField mappedOldPointsNew(newPoints.size());
+
+      mappedOldPointsNew.map(oldPointsNew, topoChangeMap3->pointMap());
+
+      // Solve the correct mesh motion to make sure motion fluxes
+      // are solved for and not mapped
+      movePoints(mappedOldPointsNew);
+      resetMotion();
+      setV0();
+      movePoints(newPoints);
+    }
+  }
+
+  return true;
 }
 
-
 // ************************************************************************* //
-
