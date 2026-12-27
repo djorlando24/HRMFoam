@@ -13,14 +13,39 @@ IOdictionary thermophysicalProperties
  );
 
 
-dimensionedScalar theta_0("theta_0", thermophysicalProperties);
+//dimensionedScalar theta_0("theta_0", thermophysicalProperties);
 
 //variables required for the D-Zcorrelation
-dimensionedScalar alphaFracExp("alphaFracExp", thermophysicalProperties);
+dimensionedScalar theta_0
+(
+    dimensionedScalar::getOrDefault("theta_0", thermophysicalProperties, dimensionSet(0, 0, 1, 0, 0, 0, 0), 3.84e-7) //DZ Hi-P correlation
+);
+
+if (!thermophysicalProperties.found("theta_0"))
+{
+    WarningInFunction
+        << "Entry 'theta_0' not found in " << thermophysicalProperties.name()
+        << "; using default value " << theta_0.value() << nl
+        << endl;
+}
+
+
+dimensionedScalar alphaFracExp
+(
+    dimensionedScalar::getOrDefault("alphaFracExp", thermophysicalProperties, -0.54)  //DZ Hi-P correlation
+);
+
+if (!thermophysicalProperties.found("alphaFracExp"))
+{
+    WarningInFunction
+        << "Entry 'alphaFracExp' not found in " << thermophysicalProperties.name()
+        << "; using default value " << alphaFracExp.value() << nl
+        << endl;
+}
 
 dimensionedScalar alphaFracMin
 (
-    dimensionedScalar::getOrDefault("alphaFracMin", thermophysicalProperties, SMALL)
+    dimensionedScalar::getOrDefault("alphaFracMin", thermophysicalProperties, SMALL) //HRMFoam original
 );
 
 if (!thermophysicalProperties.found("alphaFracMin"))
@@ -31,7 +56,18 @@ if (!thermophysicalProperties.found("alphaFracMin"))
         << endl;
 }
 
-dimensionedScalar pNonDimExp("pNonDimExp", thermophysicalProperties);
+dimensionedScalar pNonDimExp
+(
+    dimensionedScalar::getOrDefault("pNonDimExp", thermophysicalProperties, -1.76) //DZ Hi-P correlation
+);
+
+if (!thermophysicalProperties.found("pNonDimExp"))
+{
+    WarningInFunction
+        << "Entry 'pNonDimExp' not found in " << thermophysicalProperties.name()
+        << "; using default value " << pNonDimExp.value() << nl
+        << endl;
+}
 
 //if pcritical is yes, then the value will be read in from the fluid.dat
 Switch pcritical
