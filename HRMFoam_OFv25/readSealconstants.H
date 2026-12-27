@@ -17,6 +17,8 @@ IOdictionary sealConstants//Reading Sealing constants, if the file is present---
 //Set default values for sealing constants----CM
 dimensionedScalar drag("drag",dimensionSet(0,0,1,0,0,0,0),VGREAT);//drag constant
 dimensionedScalar slRelaxation("slRelaxation",dimensionSet(0,0,1,0,0,0,0),VGREAT);//time relaxation factor
+scalar sealRampThreshold(0.01); // switch from exponential relaxation to linear ramp
+scalar sealRampDuration(-1.0);  // <= 0 defaults to slRelaxation.value()
 point lowerCorner(VSMALL,VSMALL,VSMALL);//bounding boxlowecorner
 point upperCorner(SMALL,SMALL,SMALL);//bounding box upper
 dimensionedScalar triggerDisp("triggerDisp",dimensionSet(0,0,0,0,0,0,0),VGREAT); //lift to toggle sealing
@@ -26,26 +28,39 @@ Switch sealWithStaticMesh("no");
 bool haveSeal;
 
 if (sealConstants.headerOk()) {
-  haveSeal = true;
-  Info << "Seal constants dictionary found.  Continuing sealing setup." << endl;
+    haveSeal = true;
+    Info << "Seal constants dictionary found.  Continuing sealing setup." << endl;
 
-  slRelaxation.read(sealConstants);
-  Info<< "Sealing time relaxation factor = "<< slRelaxation.value() << endl;
+    slRelaxation.read(sealConstants);
+    Info<< "Sealing time relaxation factor = "<< slRelaxation.value() << endl;
 
-  drag.read(sealConstants);
-  Info<< "Drag constant for sealing = "<< drag.value() <<endl;
+    drag.read(sealConstants);
+    Info<< "Drag constant for sealing = "<< drag.value() <<endl;
 
-  lowerCorner = sealConstants.get<point>("lowerCorner");
-  Info<< "Lower corner coordinate for sealing bounding box: "<<lowerCorner <<endl;
+    // For seal<0.01 or seal<sealRampThreshold, switch from implicit Euler to linear ramping in order to get seal to truly hit zero
+    sealRampThreshold =
+      sealConstants.lookupOrDefault<scalar>("sealRampThreshold", 0.01);
+    Info<< "Seal linear ramp threshold = " << sealRampThreshold << endl;
+    
+    // The linear ramping period lasts for slRelaxation seconds (default) or sealRampDuration.
+    sealRampDuration =
+      sealConstants.lookupOrDefault<scalar>("sealRampDuration", -1.0);
+    if (sealRampDuration <= 0.0)
+    {
+        sealRampDuration = slRelaxation.value();
+    }
+    Info<< "Seal linear ramp duration [s] = " << sealRampDuration << endl;
 
-  upperCorner = sealConstants.get<point>("upperCorner");
-  Info<< "Upper corner coordinate for sealing bounding box: "<<upperCorner <<endl;
+    lowerCorner = sealConstants.get<point>("lowerCorner");
+    Info<< "Lower corner coordinate for sealing bounding box: "<<lowerCorner <<endl;
 
-  triggerDisp.read(sealConstants);
-  Info<< "Trigger Mesh Displacement = "<<triggerDisp.value() <<endl;
+    upperCorner = sealConstants.get<point>("upperCorner");
+    Info<< "Upper corner coordinate for sealing bounding box: "<<upperCorner <<endl;
 
-  sealWithStaticMesh.readIfPresent("sealWithStaticMesh", sealConstants);
+    triggerDisp.read(sealConstants);
+    Info<< "Trigger Mesh Displacement = "<<triggerDisp.value() <<endl;
 
+    sealWithStaticMesh.readIfPresent("sealWithStaticMesh", sealConstants);
 }
 else {
   haveSeal = false;

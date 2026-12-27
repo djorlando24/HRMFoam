@@ -33,13 +33,20 @@ Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA
 ### HRMFoam versions
 
 #### HRMFoam_OFv25
-HRMFoam source code for ESI OpenFOAM v25xx. 
+HRMFoam source code for ESI OpenFOAM v25xx.  Latest version.
 Modified from previous version to account for API changes in fvPatchField.
-Should be backward compatible with OFv24
+Should be backward compatible with OFv24.
+
+New features added:
+* Dec 2026: sealWithStaticMesh has a linear ramp-down to true zero, starting at sealRampThreshold over time sealRampDuration.
+  These constants default to 0.01 and slRelaxation if not set in sealConstants.
+  This prevents the implicit Euler ramping from never truly reaching zero.
+
+* Dec 2026: seal field is read on restart if it exists, and the sealing continues rather than jumping to zero.
 
 #### HRMFoam_OFv24
 HRMFoam source code for ESI OpenFOAM v22xx up to v24xx.
-Edits to the latest version are maintaned concurrently with this one, so both should work.
+DPS' original ported code, without the changes listed above.
 
 #### Feature support
 Both OFv24 and OFv25 currently supports:

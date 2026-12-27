@@ -51,7 +51,7 @@ int main(int argc, char *argv[])
      #include "createTime.H"
      #include "createDynamicFvMesh.H"
      #include "readThermodynamicProperties.H"
-#include "readTransportProperties.H"
+     #include "readTransportProperties.H"
      #include "readSYconstants.H"
      #include "readSealconstants.H"
      #include "createFields.H"
@@ -253,10 +253,10 @@ int main(int argc, char *argv[])
             <<      "Maximum velocity is "<< Foam::max(mag(U)).value()
             <<" [m/s]";
         if(sealWithStaticMesh)
-	{
-		Info<< "  Maximum seal value is "<< Foam::max(seal).value();
-	}
-	Info << endl;
+        {
+            Info<< "  Maximum seal value is "<< Foam::max(seal).value();
+        }
+        Info << endl;
 
 	// update mole fractions for output
 	Liq_Mol_a = Model.Liq_Mol_a();
