@@ -1,0 +1,57 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2412                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      omega;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 0 -1 0 0 0 0];
+
+internalField   uniform 1e4;
+
+boundaryField
+{
+    inlet
+    {
+        type            turbulentMixingLengthFrequencyInlet;
+        mixingLength    0.0005;
+        k               k;
+        value           uniform 1e4;
+    }
+    
+    outlet
+    {
+        type            zeroGradient;
+    }
+       
+    walls
+    {
+        type            omegaWallFunction;
+        value           uniform 1e4;
+    }
+        wedge_front
+    {
+        type            wedge;
+    }
+    wedge_back
+    {
+        type            wedge;
+    }
+    axis
+    {
+        type empty;
+    }
+}
+
+
+// ************************************************************************* //

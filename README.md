@@ -32,17 +32,113 @@ Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA
 
 ### HRMFoam versions
 
+#### HRMFoam\_ModelExpr
+
+Fork of HRMFoam\_OFv25 created in Dec 2026. The new feature here is that the DZ coefficients (`alphaNonDimExp, pNonDimExp, theta_0, alphaFracMin`) and `pcritical` flag in `constant/thermophysicalProperties` have been removed and replaced with a user-defined mathematical expression `thetaExpr`so that the relaxation equation can be fully customised by the end user without recompiling HRMFoam.
+
+All fields can be accessed in this function and macro variables can be used to keep the expression human-readable. They are parsed in order. A preprocessor macro will make substitutions for constants such as pCrit, SMALL, etc. that are not natively visible to the parser. A descriptive error appears if an invalid expression is provided in `thermophysicalProperties`. 
+
+**Caveats on use of thetaExpr**
+
+- The order in which equations are solved in the HRMFoam time loop does not change when you alter the thetaExpr, so you can risk stability issues if you make drastic changes to the variables used in thetaExpr.
+- Bounding of variables (such as keeping alphaFrac above zero or avoiding division by zero) are responsibiltiy of the end user; a `max(var,SMALL)` function can be used for this purpose. See example below.
+- If you fail to provide `thetaExpr` in `constant/thermophysicalProperties`, the high-pressure DZ correlation will be used by default (for future backward compatibility) and you will be warned about this at runtime.
+- The flag `pcritical` is deprecated; the user must now specify how nonDimP is calculated explicitly in `thetaExpr` as per below.
+
+**Example constant/thermophysicalProperties with thetaExpr**
+
+```
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2412                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+
+FoamFile
+{
+    version         2.0;
+    format          ascii;
+
+    root            "";
+    case            "";
+    instance        "";
+    local           "";
+
+    class           dictionary;
+    object          thermodynamicProperties;
+}
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// working fluid sound speeds (don't trust fluid.dat values)
+aL              aL   		[ 0  1 -1  0  0  0  0] 1200.0;
+aV              aV   		[ 0  1 -1  0  0  0  0] 300.0;
+
+// working fluid properties for non-adiabatic cases
+cpL             cpL 		[ 0 2 -2 -1 0  0  0  ] 4179.24; // from fluid.dat
+cpV             cpV 		[ 0 2 -2 -1 0  0  0  ] 2060; // from internet
+
+// bounding values for numerical stability
+pMin            pMin 		[ 1 -1 -2  0  0  0  0]  1000;
+theta_floor     theta_floor 	[0   0  1  0  0  0  0] 1.0E-6;
+rhoMin          rhoMin 		[ 1 -3  0  0  0  0  0] 0.1;
+
+// non-condensible gas (ie ambient or nucleated gas) properties
+rhoNCgas        rhoNCgas 	[ 1 -3  0  0  0  0  0] 1.2;
+Rgas            rhoNCgas 	[ 0 2 -2 -1 0  0  0  ] 287;
+cpGas           cpGas 		[ 0 2 -2 -1 0  0  0  ] 1005;
+
+// used to calculate NCgas temperature, defined as hDatum = h_working_fluid - Cp*TGas
+// here h_working_fluid = 150000.00, for Tgas = 297K solve to find:
+hDatum          hDatum 		[ 0 2 -2  0 0  0  0  ]  -148485;
+
+// HRMFoam switches to turn features on and off.
+compressible yes;
+
+adiabatic   no; // set no to allow h field to evolve in time, yes to calc from h0.
+thermModel   refprop;
+lBoundRho    yes;
+tracerON      no;
+
+tracerNames
+(
+);
+
+thetaCoeffs
+{
+    // Optional helper variables evaluated in order.
+    // Solver will substitute automatically for constants such as Pcrit at runtime
+    // This is the Downar-Zapolski 'High Pressure' correlation:
+    variables
+    (
+        "alphaFracFloor = max(alphaFrac, SMALL);"
+        "pNonDim = max(mag(pSat - p)/max(Pcrit - pSat, SMALL), VSMALL);"
+        "theta_0 = 3.84e-7;"
+        "alphaFracExp = -0.54;"
+        "pNonDimExp = -1.76;"
+    );
+
+    // Theta expression (must evaluate to a scalar field with dimensions [0 0 1 0 0 0 0])
+    expression "theta_0 * pow(alphaFracFloor, alphaFracExp) * pow(pNonDim, pNonDimExp)";
+}
+
+// ************************************************************************* //
+```
+
 #### HRMFoam_OFv25
-HRMFoam source code for ESI OpenFOAM v25xx.  Latest version.
+HRMFoam source code for ESI OpenFOAM v25xx. 
 Modified from previous version to account for API changes in fvPatchField.
 Should be backward compatible with OFv24.
 
 New features added:
 * Dec 2026:
-  - sealWithStaticMesh has a linear ramp-down to true zero, starting at sealRampThreshold over time sealRampDuration. These constants default to 0.01 and slRelaxation if not set in sealConstants. This prevents the implicit Euler ramping from never truly reaching zero.
-  - seal field is read on restart if it exists, and the sealing continues rather than jumping to zero.
-  - optional writePsiSOS in controlDict will calculate and write the isenthalpic sound speed (Model.psi()^0.5).
-  - optional alphaFracMin in thermophysicalProperties sets the floor on the alphaFrac used in the DZ-equation, which defaults to SMALL if not provided (for backward compatibility with older cases).
+  - `sealWithStaticMesh` has a linear ramp-down to true zero, starting at `sealRampThreshold` over time `sealRampDuration`. These constants default to 0.01 and `slRelaxation` respectively, if not set in `sealConstants`. This prevents the implicit Euler ramping from never truly reaching zero.
+  - `seal` field is read on restart if it exists, and the sealing continues rather than jumping to zero.
+  - optional `writePsiSOS` flag in controlDict will calculate and write the isenthalpic sound speed (`Model.psi()^0.5`).
+  - optional `alphaFracMin` in `constant/thermophysicalProperties` sets the floor on the alphaFrac used in the DZ-equation, which defaults to SMALL if not provided (for backward compatibility with older cases).
+  - A new fork `HRMFoam_ModelExpr` which has all the improvements above and replaces the DZ coefficients in `constant/thermophysicalProperties`  with a user-defined mathematical expression
 
 #### HRMFoam_OFv24
 HRMFoam source code for ESI OpenFOAM v22xx up to v24xx.
@@ -120,6 +216,11 @@ Based on Ankit Rawat's PhD experiment.
 A 3d snappyHexMesh generated simulation for flash evaporation/cavitation of water from ~1.38 bar at ~80C into a partial vacuum in a narrow pipe,
 simulating the 'Moby Dick' experiments of Reocreux et al. Based on James Puli's PhD experiments.
 
+#### 2d\_water/steamNozzle
+A 2D submerged steam nozzle, which uses the improved sealConstants and the new thetaExpr form of thermophysicalProperties. The case is in development and may be numerically unstable.
+
+#### 2d\_water/mobyDick\_JP
+A 2D expanding pipe with flashing water flow at low pressure. This case uses time-ramping for the initial conditions rather than the seal. 
 ## References
 
 If you use HRMFoam in academic research, please cite one or more of the following as appropriate:

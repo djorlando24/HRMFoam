@@ -1,0 +1,77 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2412                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fieldAverage;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+fieldAverage1
+{
+        type            fieldAverage;
+        libs            (libfieldFunctionObjects);
+        writeControl    writeTime;
+
+        //periodicRestart     true;
+        //restartPeriod       1e-4;
+
+        fields
+        (
+            U
+            {
+                mean            on;
+                prime2Mean      on;
+                base            time;
+            }
+            p
+            {
+                mean            on;
+                prime2Mean      off;
+                base            time;
+            }
+            rho
+            {
+                mean            on;
+                prime2Mean      off;
+                base            time;
+            }
+            alphaFrac
+            {
+                mean            on;
+                prime2Mean      off;
+                base            time;
+            }
+            x
+            {
+                mean            on;
+                prime2Mean      off;
+                base            time;
+            }
+            theta
+            {
+                mean            on;
+                prime2Mean      off;
+                base            time;
+            }
+            k
+            {
+                mean            on;
+                prime2Mean      off;
+                base            time;
+            }
+            omega
+            {
+                mean            on;
+                prime2Mean      off;
+                base            time;
+            }
+	);
+}

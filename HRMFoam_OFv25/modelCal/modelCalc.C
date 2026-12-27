@@ -183,8 +183,6 @@ modelCalc::modelCalc
         dimensionedScalar("zero", dimensionSet(1, -3, 0, 0, 0, 0, 0) ,0.0)
     ),
 
-
-
     theta_
     (
         IOobject
@@ -212,7 +210,6 @@ modelCalc::modelCalc
         mesh_,
         dimensionedScalar("zero", dimensionSet(0, 0, -1, 0, 0, 0, 0) ,0.0)
     ),
-
 
     dMdp_
     (
@@ -270,8 +267,8 @@ modelCalc::modelCalc
       dimensionedScalar("zero", dimDensity ,0.0)
     ),
 
-//this is a dummy density required for the bThermo class
-    rhoTemp_
+   //this is a dummy density required for the bThermo class
+   rhoTemp_
    (
        IOobject
         (
@@ -284,7 +281,7 @@ modelCalc::modelCalc
         mesh_,
        dimensionedScalar("one", dimensionSet(1, -3, 0, 0, 0), 1.0) // will be over-written
     ),
- Liq_Mol_a_
+   Liq_Mol_a_
    (
        IOobject
         (
@@ -328,6 +325,9 @@ modelCalc::modelCalc
      )
 {
 
+   // read Pcrit from fluid.dat if it is needed
+   // nb. setting pcritical=no will cause its value to be zero,
+   // which is the correct behaviour for the low-pressure DZ correlation.
    if(pcritical)
         Pcrit.value() = thermPoint1->Pcrit();
 

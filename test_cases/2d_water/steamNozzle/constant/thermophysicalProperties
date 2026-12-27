@@ -1,0 +1,91 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2412                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+
+FoamFile
+{
+    version         2.0;
+    format          ascii;
+
+    root            "";
+    case            "";
+    instance        "";
+    local           "";
+
+    class           dictionary;
+    object          thermodynamicProperties;
+}
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// working fluid sound speeds (don't trust fluid.dat values!)
+aL              aL   		[ 0  1 -1  0  0  0  0] 1200.0;
+aV              aV   		[ 0  1 -1  0  0  0  0] 300.0;
+
+// working fluid properties for non-adiabatic cases
+cpL             cpL 		[ 0 2 -2 -1 0  0  0  ] 4179.24; // from fluid.dat
+cpV             cpV 		[ 0 2 -2 -1 0  0  0  ] 2060; // from internet
+
+// bounding values for numerical stability
+pMin            pMin 		[ 1 -1 -2  0  0  0  0]  1000;
+theta_floor     theta_floor 	[0   0  1  0  0  0  0] 1.0E-6;
+rhoMin          rhoMin 		[ 1 -3  0  0  0  0  0] 0.1;
+
+// non-condensible gas (ie ambient or nucleated gas) properties
+rhoNCgas        rhoNCgas 	[ 1 -3  0  0  0  0  0] 1.2;
+Rgas            rhoNCgas 	[ 0 2 -2 -1 0  0  0  ] 287;
+cpGas           cpGas 		[ 0 2 -2 -1 0  0  0  ] 1005;
+
+// used to calculate NCgas temperature, defined as hDatum = h_working_fluid - Cp*TGas
+// here h_working_fluid = 150000.00, for Tgas = 297K solve to find:
+hDatum          hDatum 		[ 0 2 -2  0 0  0  0  ]  -148485;
+
+// HRMFoam switches to turn features on and off.
+compressible yes;
+
+adiabatic   no; // allow h field to evolve in time
+thermModel   refprop;
+lBoundRho    yes;
+tracerON      no;
+
+tracerNames
+(
+);
+
+thetaCoeffs
+{
+    // Optional helper variables evaluated in order.
+    // Solver will substitute automatically for constants such as Pcrit
+    // This is the Downar-Zapolski 'High Pressure' correlation
+    variables
+    (
+        "alphaFracFloor = max(alphaFrac, SMALL);"
+        "pNonDim = max(mag(pSat - p)/max(Pcrit - pSat, SMALL), VSMALL);"
+        "theta_0 = 3.84e-7;"
+        "alphaFracExp = -0.54;"
+        "pNonDimExp = -1.76;"
+    );
+
+    // Main expression (must evaluate to a scalar field with dimensions [0 0 1 0 0 0 0])
+    expression "theta_0 * pow(alphaFracFloor, alphaFracExp) * pow(pNonDim, pNonDimExp)";
+
+
+    /* The Downar-Zapolski 'Low Pressure' correlation would require the following,
+       noting that Pcrit is not used (as per setting pcritical=no in the old version)
+
+	variables
+        (
+          "alphaFracFloor = max(alphaFrac, SMALL);"
+          "pNonDim = max(mag(pSat - p)/max(pSat, SMALL), VSMALL);"
+          "theta_0 = 6.51e-4;"
+          "alphaFracExp = -0.257;"
+          "pNonDimExp = -2.24;"
+        );
+    */
+}
+
+// ************************************************************************* //

@@ -1,0 +1,15 @@
+#!/bin/bash
+
+NCPU=16
+
+source $HOME/foamDotFile
+. ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions
+
+runApplication setFields
+runApplication checkMesh
+runApplication decomposePar
+if [ -f log.HRMFoam ] ; then
+	move_logs.sh log.HRMFoam
+fi
+mpirun -np $NCPU HRMFoam -parallel | tee log.HRMFoam
+runApplication reconstructPar

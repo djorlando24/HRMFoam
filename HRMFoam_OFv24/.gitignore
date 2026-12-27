@@ -80,3 +80,6 @@ doc/Doxygen/DTAGS
 
 # Ignore the test directory
 /tutorialsTest
+
+#build
+/darwin64ClangDPInt64Opt

@@ -70,11 +70,14 @@ if (!thermophysicalProperties.found("pNonDimExp"))
 }
 
 //if pcritical is yes, then the value will be read in from the fluid.dat
-Switch pcritical
-(
- thermophysicalProperties.lookup("pcritical")
- );
-
+Switch pcritical = thermophysicalProperties.lookupOrDefault<Switch>("pcritical", true);
+if (!thermophysicalProperties.found("pcritical"))
+{
+    WarningInFunction
+        << "Entry 'pcritical' not found in " << thermophysicalProperties.name()
+        << "; using default value " << pcritical << nl
+        << endl;
+}
 
 Switch tracerON("no");
 tracerON.readIfPresent("tracerON", thermophysicalProperties) ;

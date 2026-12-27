@@ -71,7 +71,6 @@ class modelCalc
       dimensionedScalar alphaFracMin_;
       const Time& runTime_;
 
-
       dimensionedScalar Rgas_;
       dimensionedScalar cpGas_;
       dimensionedScalar hDatum_;

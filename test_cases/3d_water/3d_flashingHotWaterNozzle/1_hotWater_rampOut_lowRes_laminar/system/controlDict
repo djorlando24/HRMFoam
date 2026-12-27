@@ -22,7 +22,7 @@ FoamFile
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-application 	HRMFoam25;
+application 	HRMFoam;
 
 startFrom       latestTime;
 

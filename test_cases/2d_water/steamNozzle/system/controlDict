@@ -1,0 +1,199 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2412                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+
+FoamFile
+{
+    version         2.0;
+    format          ascii;
+
+    root            "";
+    case            "";
+    instance        "";
+    local           "";
+
+    class           dictionary;
+    object          controlDict;
+}
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+application 	HRMFoam_ModelExpr;
+
+startFrom       latestTime;
+
+startTime       0.0;
+
+stopAt          nextWrite; //endTime;
+
+endTime         0.1;
+
+deltaT          1e-7;
+
+maxDeltaT	1e-6;
+
+//writeControl    adjustableRunTime;
+//writeInterval   1e-4;
+
+writeControl    timeStep;
+writeInterval   20;
+
+purgeWrite      0;
+
+writeFormat     binary;
+
+writePrecision  7;
+
+writeCompression off;
+
+timeFormat      general;
+
+//writeFewerFields no;
+writePsiSOS yes;
+
+adjustTimeStep  yes;
+
+maxCo           0.5; //1.0;
+
+timePrecision   8;
+
+runTimeModifiable yes;
+
+functions
+{
+
+    limitRho
+    {
+        type            limitFields;
+        libs            (fieldFunctionObjects);
+        executeControl  timeStep;
+        executeInterval 1;
+        writeControl    none;
+
+        fields          (rho);
+        limit           both;
+        min             0.01;
+	max             1200;
+    }
+
+    /*fieldAverage1
+    {
+        type            fieldAverage;
+        libs ( "libfieldFunctionObjects.so" );
+        enabled         true;
+        cleanRestart    false;
+        restartOnRestart false;        // Standard option to block restart on resume
+        restartOnOutput  false;        // Blocks resetting every time fields are saved
+        periodicRestart  false;        // Blocks time-based intervals resetting the data
+        writeControl writeTime;
+        writeInterval 1;
+
+        fields
+        (
+            U
+            {
+                mean        on;
+                prime2Mean  on;
+                base        time;
+            }
+
+            p
+            {
+                mean        on;
+                prime2Mean  on;
+                base        time;
+            }
+
+            rho
+            {
+                mean        on;
+                prime2Mean  on;
+                base        time;
+            }
+
+            k
+            {
+                mean        on;
+                prime2Mean  on;
+                base        time;
+            }
+
+            nut
+            {
+                mean    on;
+                prime2Mean on;
+                base    time;
+            }
+
+            alphaFrac
+            {
+                mean        on;
+                prime2Mean  on;
+                base        time;
+            }
+
+            x
+            {
+                mean        on;
+                prime2Mean  on;
+                base        time;
+            }
+
+            T
+            {
+                mean        on;
+                prime2Mean  on;
+                base        time;
+            }
+
+            y
+            {
+                mean    on;
+                prime2Mean on;
+                base    time;
+            }
+
+            d32
+            {
+                mean    on;
+                prime2Mean on;
+                base    time;
+            }
+
+            Liq_Mol_a
+            {
+                mean    on;
+                prime2Mean on;
+                base    time;
+            }
+
+            Omega
+            {
+                mean    on;
+                prime2Mean on;
+                base    time;
+            }
+
+            Sigma
+            {
+                mean    on;
+                prime2Mean on;
+                base    time;
+            }
+
+            theta
+            {
+                mean    on;
+                prime2Mean on;
+                base    time;
+            }
+
+        );
+    }*/
+}
+
+// ************************************************************************* //

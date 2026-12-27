@@ -1,0 +1,57 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2412                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      rho;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [1 -3 0 0 0 0 0];
+
+internalField   uniform 985.5;
+
+boundaryField
+{
+    walls     
+    {
+        type            zeroGradient;
+    }
+
+    inlet            
+    {
+
+      type    thermDensity;  
+        inletValue      uniform 985.5;
+        value           uniform 985.5;
+    }
+
+    outlet
+    {
+        type    thermDensity;
+        inletValue     uniform 987; // liquid at backpressure 
+        value          uniform 987;
+    }
+  
+    wedge_front
+    {
+        type            wedge;
+    }
+    wedge_back
+    {
+        type            wedge;
+    }
+    axis
+    {
+        type empty;
+    }
+}
+
+// ************************************************************************* //
