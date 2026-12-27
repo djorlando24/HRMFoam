@@ -8,7 +8,7 @@ Class
     pressureTransmissiveFvPatchScalarField
 
 Description
-    applies a mixed boundary condition to pressure so that it can vary 
+    applies a mixed boundary condition to pressure so that it can vary
     about a fixed value "pInf".
 
 SourceFiles
@@ -23,155 +23,106 @@ SourceFiles
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-namespace Foam
-{
+namespace Foam {
 
 /*---------------------------------------------------------------------------*\
                  Class pressureTransmissiveFvPatch Declaration
 \*---------------------------------------------------------------------------*/
 
-class pressureTransmissiveFvPatchScalarField
-:
-    public mixedFvPatchScalarField
-{
+class pressureTransmissiveFvPatchScalarField : public mixedFvPatchScalarField {
+  // Private data
 
-    // Private data
+  //- Pressure of the free stream
+  scalar pInf_;
 
-        //- Pressure of the free stream
-        scalar pInf_;
+  //- Relaxation length-scale
+  scalar lInf_;
 
-        //- Relaxation length-scale
-        scalar lInf_;
+  //- Time index
+  label curTimeIndex_;
 
-        //- Time index
-        label curTimeIndex_;
+  //- Old time patch field
+  scalarField pb0_;
 
-        //- Old time patch field
-        scalarField pb0_;
+  //- Old-old time patch field
+  scalarField pb00_;
 
-        //- Old-old time patch field
-        scalarField pb00_;
+ public:
+  //- Runtime type information
+  TypeName("pressureTransmissive");
 
+  // Constructors
 
-public:
+  //- Construct from patch and internal field
+  pressureTransmissiveFvPatchScalarField(
+      const fvPatch&, const DimensionedField<scalar, volMesh>&);
 
-    //- Runtime type information
-    TypeName("pressureTransmissive");
+  //- Construct from patch, internal field and dictionary
+  pressureTransmissiveFvPatchScalarField(
+      const fvPatch&, const DimensionedField<scalar, volMesh>&,
+      const dictionary&);
 
+  //- Construct by mapping given pressureTransmissiveFvPatchScalarField
+  //  onto a new patch
+  pressureTransmissiveFvPatchScalarField(
+      const pressureTransmissiveFvPatchScalarField&, const fvPatch&,
+      const DimensionedField<scalar, volMesh>&, const fvPatchFieldMapper&);
 
-    // Constructors
+  //- Construct and return a clone
+  virtual tmp<fvPatchScalarField> clone() const {
+    return tmp<fvPatchScalarField>(
+        new pressureTransmissiveFvPatchScalarField(*this));
+  }
 
-        //- Construct from patch and internal field
-        pressureTransmissiveFvPatchScalarField
-        (
-            const fvPatch&,
-            const DimensionedField<scalar, volMesh>&
-        );
+  //- Construct as copy setting internal field reference
+  pressureTransmissiveFvPatchScalarField(
+      const pressureTransmissiveFvPatchScalarField&,
+      const DimensionedField<scalar, volMesh>&);
 
-        //- Construct from patch, internal field and dictionary
-        pressureTransmissiveFvPatchScalarField
-        (
-            const fvPatch&,
-            const DimensionedField<scalar, volMesh>&,
-            const dictionary&
-        );
+  //- Construct and return a clone setting internal field reference
+  virtual tmp<fvPatchScalarField> clone(
+      const DimensionedField<scalar, volMesh>& iF) const {
+    return tmp<fvPatchScalarField>(
+        new pressureTransmissiveFvPatchScalarField(*this, iF));
+  }
 
-        //- Construct by mapping given pressureTransmissiveFvPatchScalarField
-        //  onto a new patch
-        pressureTransmissiveFvPatchScalarField
-        (
-            const pressureTransmissiveFvPatchScalarField&,
-            const fvPatch&,
-            const DimensionedField<scalar, volMesh>&,
-            const fvPatchFieldMapper&
-        );
+  // Member functions
 
-        //- Construct and return a clone
-        virtual tmp<fvPatchScalarField> clone() const
-        {
-            return tmp<fvPatchScalarField>
-            (
-                new pressureTransmissiveFvPatchScalarField(*this)
-            );
-        }
+  // Access
 
-        //- Construct as copy setting internal field reference
-        pressureTransmissiveFvPatchScalarField
-        (
-            const pressureTransmissiveFvPatchScalarField&,
-            const DimensionedField<scalar, volMesh>&
-        );
+  //- Return the pressure at infinity
+  scalar pInf() const { return pInf_; }
 
-        //- Construct and return a clone setting internal field reference
-        virtual tmp<fvPatchScalarField> clone(const DimensionedField<scalar, volMesh>& iF) const
-        {
-            return tmp<fvPatchScalarField>
-            (
-                new pressureTransmissiveFvPatchScalarField(*this, iF)
-            );
-        }
+  //- Return reference to the pressure at infinity to allow adjustment
+  scalar& pInf() { return pInf_; }
 
+  //- Return the relaxation length-scale
+  scalar lInf() const { return lInf_; }
 
-    // Member functions
+  //- Return reference to the relaxation length-scale
+  //  to allow adjustment
+  scalar& lInf() { return lInf_; }
 
-        // Access
+  // Mapping functions
 
-            //- Return the pressure at infinity
-            scalar pInf() const
-            {
-                return pInf_;
-            }
+  //- Map (and resize as needed) from self given a mapping object
+  virtual void autoMap(const fvPatchFieldMapper&);
 
-            //- Return reference to the pressure at infinity to allow adjustment
-            scalar& pInf()
-            {
-                return pInf_;
-            }
+  //- Reverse map the given fvPatchField onto this fvPatchField
+  virtual void rmap(const fvPatchScalarField&, const labelList&);
 
-            //- Return the relaxation length-scale
-            scalar lInf() const
-            {
-                return lInf_;
-            }
+  // Evaluation functions
 
-            //- Return reference to the relaxation length-scale
-            //  to allow adjustment
-            scalar& lInf()
-            {
-                return lInf_;
-            }
+  //- Update the coefficients associated with the patch field
+  virtual void updateCoeffs();
 
-
-        // Mapping functions
-
-            //- Map (and resize as needed) from self given a mapping object
-            virtual void autoMap
-            (
-                const fvPatchFieldMapper&
-            );
-
-            //- Reverse map the given fvPatchField onto this fvPatchField
-            virtual void rmap
-            (
-                const fvPatchScalarField&,
-                const labelList&
-            );
-
-
-        // Evaluation functions
-
-            //- Update the coefficients associated with the patch field
-            virtual void updateCoeffs();
-
-
-        //- Write
-        virtual void write(Ostream&) const;
+  //- Write
+  virtual void write(Ostream&) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace Foam
+}  // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

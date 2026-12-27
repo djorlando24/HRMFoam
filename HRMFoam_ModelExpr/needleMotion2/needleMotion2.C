@@ -27,106 +27,74 @@ License
 
 \*---------------------------------------------------------------------------*/
 
-#include "needleMotion2.H"
 #include "addToRunTimeSelectionTable.H"
+#include "needleMotion2.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
-namespace Foam
-{
-namespace solidBodyMotionFunctions
-{
-    defineTypeNameAndDebug(needleMotion2, 0);
-    addToRunTimeSelectionTable
-    (
-        solidBodyMotionFunction,
-        needleMotion2,
-        dictionary
-    );
-};
-};
-
+namespace Foam {
+namespace solidBodyMotionFunctions {
+defineTypeNameAndDebug(needleMotion2, 0);
+addToRunTimeSelectionTable(solidBodyMotionFunction, needleMotion2, dictionary);
+};  // namespace solidBodyMotionFunctions
+};  // namespace Foam
 
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
-Foam::vector
-Foam::solidBodyMotionFunctions::needleMotion2::calcPosition
-(
-   const scalar t
-) const
-{
-    vector mainMotionPosition(table_(t)* axis_);
-    vector sideMotionPosition(sideTable_(t));
-    return mainMotionPosition + sideMotionPosition;
+Foam::vector Foam::solidBodyMotionFunctions::needleMotion2::calcPosition(
+    const scalar t) const {
+  vector mainMotionPosition(table_(t) * axis_);
+  vector sideMotionPosition(sideTable_(t));
+  return mainMotionPosition + sideMotionPosition;
 }
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::solidBodyMotionFunctions::needleMotion2::needleMotion2
-(
-    const dictionary& SBMFCoeffs,
-    const Time& runTime
-)
-:
-    solidBodyMotionFunction(SBMFCoeffs, runTime),
-    axis_(SBMFCoeffs_.lookup("axis")),
-    table_(SBMFCoeffs_.subDict("profile")),
-    sideTable_(SBMFCoeffs_.subDict("sideProfile"))
-{
-    axis_.normalise();
+Foam::solidBodyMotionFunctions::needleMotion2::needleMotion2(
+    const dictionary& SBMFCoeffs, const Time& runTime)
+    : solidBodyMotionFunction(SBMFCoeffs, runTime),
+      axis_(SBMFCoeffs_.lookup("axis")),
+      table_(SBMFCoeffs_.subDict("profile")),
+      sideTable_(SBMFCoeffs_.subDict("sideProfile")) {
+  axis_.normalise();
 }
-
 
 // * * * * * * * * * * * * * * * * Destructors * * * * * * * * * * * * * * * //
 
-Foam::solidBodyMotionFunctions::needleMotion2::~needleMotion2()
-{}
-
+Foam::solidBodyMotionFunctions::needleMotion2::~needleMotion2() {}
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
-Foam::septernion
-Foam::solidBodyMotionFunctions::needleMotion2::transformation() const
-{
-    scalar t = time_.value();
+Foam::septernion Foam::solidBodyMotionFunctions::needleMotion2::transformation()
+    const {
+  scalar t = time_.value();
 
-    septernion TR(calcPosition(t), quaternion::I);
+  septernion TR(calcPosition(t), quaternion::I);
 
-    Info<< "solidBodyMotionFunctions::needleMotion2::transformation(): "
-        << "Time = " << t << " transformation: " << TR << endl;
+  Info << "solidBodyMotionFunctions::needleMotion2::transformation(): "
+       << "Time = " << t << " transformation: " << TR << endl;
 
-    return TR;
+  return TR;
 }
 
+Foam::septernion Foam::solidBodyMotionFunctions::needleMotion2::velocity()
+    const {
+  scalar t = time_.value();
+  scalar dt = time_.deltaT().value();
 
-Foam::septernion
-Foam::solidBodyMotionFunctions::needleMotion2::velocity() const
-{
-    scalar t = time_.value();
-    scalar dt = time_.deltaT().value();
+  septernion TV((calcPosition(t + dt) - calcPosition(t)) / dt,
+                quaternion::zero);
 
-    septernion TV
-    (
-        (calcPosition(t + dt) - calcPosition(t))/dt,
-        quaternion::zero
-    );
-
-    return TV;
+  return TV;
 }
 
+bool Foam::solidBodyMotionFunctions::needleMotion2::read(
+    const dictionary& SBMFCoeffs) {
+  solidBodyMotionFunction::read(SBMFCoeffs);
 
-bool Foam::solidBodyMotionFunctions::needleMotion2::read
-(
-    const dictionary& SBMFCoeffs
-)
-{
-    solidBodyMotionFunction::read(SBMFCoeffs);
+  SBMFCoeffs_.lookup("axis") >> axis_;
 
-    SBMFCoeffs_.lookup("axis") >> axis_;
-
-    return true;
+  return true;
 }
-
 
 // ************************************************************************* //

@@ -24,60 +24,43 @@ License
 
 \*---------------------------------------------------------------------------*/
 
-
 #include "thermoBase.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-namespace Foam
-{
+namespace Foam {
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-autoPtr<thermoBase> thermoBase::New(const volVectorField& U, const IOobject& thermPoint)
-{
-    word thermoBaseTypeName;
+autoPtr<thermoBase> thermoBase::New(const volVectorField& U,
+                                    const IOobject& thermPoint) {
+  word thermoBaseTypeName;
 
   {
-        IOdictionary thermDict
-        (
-            IOobject
-            (
-               "thermophysicalProperties",
-                U.time().constant(),
-                U.db(),
-                IOobject::MUST_READ,
-                IOobject::NO_WRITE
-            )
-        );
+    IOdictionary thermDict(IOobject("thermophysicalProperties",
+                                    U.time().constant(), U.db(),
+                                    IOobject::MUST_READ, IOobject::NO_WRITE));
 
-        thermDict.lookup("thermModel")
-            >> thermoBaseTypeName;
-     }
+    thermDict.lookup("thermModel") >> thermoBaseTypeName;
+  }
 
-    Info<< "Selecting property table " << thermoBaseTypeName << endl;
+  Info << "Selecting property table " << thermoBaseTypeName << endl;
 
-    auto* cstrIter =
-        dictionaryConstructorTable(thermoBaseTypeName);
+  auto* cstrIter = dictionaryConstructorTable(thermoBaseTypeName);
 
-    if (!cstrIter)
-    {
-        FatalErrorIn
-        (
-            "thermModel::New(const IOdictionar&)"
-        )   << "Unknown thermModel type " << thermoBaseTypeName
-            << endl << endl
-            << "Valid types are :" << endl
-            << dictionaryConstructorTablePtr_->toc()
-            << exit(FatalError);
-    }
+  if (!cstrIter) {
+    FatalErrorIn("thermModel::New(const IOdictionar&)")
+        << "Unknown thermModel type " << thermoBaseTypeName << endl
+        << endl
+        << "Valid types are :" << endl
+        << dictionaryConstructorTablePtr_->toc() << exit(FatalError);
+  }
 
-    return autoPtr<thermoBase>(cstrIter(U, thermPoint));
+  return autoPtr<thermoBase>(cstrIter(U, thermPoint));
 }
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace Foam
+}  // End namespace Foam
 
 // ************************************************************************* //

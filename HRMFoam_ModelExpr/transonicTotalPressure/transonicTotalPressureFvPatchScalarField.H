@@ -26,8 +26,8 @@ Class
     Foam::transonicTotalPressureFvPatchField
 
 Description
-    Foam::transonicTotalPressureFvPatchField smoothly transitions from a totalPressure BC
-    to zero gradient based on Mach number.
+    Foam::transonicTotalPressureFvPatchField smoothly transitions from a
+totalPressure BC to zero gradient based on Mach number.
 
 SourceFiles
     transonicTotalPressureFvPatchField.C
@@ -41,116 +41,85 @@ SourceFiles
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-namespace Foam
-{
+namespace Foam {
 
 /*---------------------------------------------------------------------------*\
                      Class transonicTotalPressureFvPatch Declaration
 \*---------------------------------------------------------------------------*/
 
 class transonicTotalPressureFvPatchScalarField
-:
-    public mixedFvPatchScalarField
-{
-
+    : public mixedFvPatchScalarField {
   // total pressure value
-  scalar p0_ ;
+  scalar p0_;
 
-protected:
+ protected:
+  // Protected data
 
-    // Protected data
+  word phiName_;
 
-        word phiName_;
+ public:
+  //- Runtime type information
+  TypeName("transonicTotalPressure");
 
+  // Constructors
 
-public:
+  //- Construct from patch and internal field
+  transonicTotalPressureFvPatchScalarField(
+      const fvPatch&, const DimensionedField<scalar, volMesh>&);
 
-    //- Runtime type information
-    TypeName("transonicTotalPressure");
+  //- Construct from patch, internal field and dictionary
+  transonicTotalPressureFvPatchScalarField(
+      const fvPatch&, const DimensionedField<scalar, volMesh>&,
+      const dictionary&);
 
+  //- Construct by mapping given transonicTotalPressureFvPatchField onto a new
+  //patch
+  transonicTotalPressureFvPatchScalarField(
+      const transonicTotalPressureFvPatchScalarField&, const fvPatch&,
+      const DimensionedField<scalar, volMesh>&, const fvPatchFieldMapper&);
 
-    // Constructors
+  //- Construct as copy
+  transonicTotalPressureFvPatchScalarField(
+      const transonicTotalPressureFvPatchScalarField&);
 
-        //- Construct from patch and internal field
-        transonicTotalPressureFvPatchScalarField
-        (
-            const fvPatch&,
-            const DimensionedField<scalar, volMesh>&
-        );
+  //- Construct and return a clone
+  virtual tmp<fvPatchScalarField> clone() const {
+    return tmp<fvPatchScalarField>(
+        new transonicTotalPressureFvPatchScalarField(*this));
+  }
 
-        //- Construct from patch, internal field and dictionary
-        transonicTotalPressureFvPatchScalarField
-        (
-            const fvPatch&,
-            const DimensionedField<scalar, volMesh>&,
-            const dictionary&
-        );
+  //- Construct as copy setting internal field reference
+  transonicTotalPressureFvPatchScalarField(
+      const transonicTotalPressureFvPatchScalarField&,
+      const DimensionedField<scalar, volMesh>&);
 
-        //- Construct by mapping given transonicTotalPressureFvPatchField onto a new patch
-        transonicTotalPressureFvPatchScalarField
-        (
-            const transonicTotalPressureFvPatchScalarField&,
-            const fvPatch&,
-            const DimensionedField<scalar, volMesh>&,
-            const fvPatchFieldMapper&
-        );
+  //- Construct and return a clone setting internal field reference
+  virtual tmp<fvPatchScalarField> clone(
+      const DimensionedField<scalar, volMesh>& iF) const {
+    return tmp<fvPatchScalarField>(
+        new transonicTotalPressureFvPatchScalarField(*this, iF));
+  }
 
-        //- Construct as copy
-        transonicTotalPressureFvPatchScalarField
-        (
-            const transonicTotalPressureFvPatchScalarField&
-        );
+  // Member functions
 
-        //- Construct and return a clone
-        virtual tmp<fvPatchScalarField > clone() const
-        {
-            return tmp<fvPatchScalarField >
-            (
-                new transonicTotalPressureFvPatchScalarField(*this)
-            );
-        }
+  //- Update the coefficients associated with the patch field
+  //        virtual void updateCoeffs();
 
-        //- Construct as copy setting internal field reference
-        transonicTotalPressureFvPatchScalarField
-        (
-            const transonicTotalPressureFvPatchScalarField&,
-            const DimensionedField<scalar, volMesh>&
-        );
+  virtual void updateCoeffs();
 
-        //- Construct and return a clone setting internal field reference
-        virtual tmp<fvPatchScalarField> clone
-        (
-            const DimensionedField<scalar, volMesh>& iF
-        ) const
-        {
-            return tmp<fvPatchScalarField>
-            (
-                new transonicTotalPressureFvPatchScalarField(*this, iF)
-            );
-        }
-
-
-    // Member functions
-
-        //- Update the coefficients associated with the patch field
-//        virtual void updateCoeffs();
-
-        virtual void updateCoeffs();
-
-        //- Write
-        virtual void write(Ostream&) const;
+  //- Write
+  virtual void write(Ostream&) const;
 };
 
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+}  // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace Foam
-
-// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-
-//#ifdef NoRepository
-//#   include "transonicTotalPressureFvPatchField.C"
-//#endif
+// #ifdef NoRepository
+// #   include "transonicTotalPressureFvPatchField.C"
+// #endif
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

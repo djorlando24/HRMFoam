@@ -29,25 +29,19 @@ Description
 
 \*---------------------------------------------------------------------------*/
 
-Switch adjustTimeStep
-(
-    runTime.controlDict().lookup("adjustTimeStep")
-);
+Switch adjustTimeStep(runTime.controlDict().lookup("adjustTimeStep"));
 
 scalar maxCoTemp;
 
-if(runTime.controlDict().getOrDefault<Switch>("variableMaxCo",false)){
-    fileName maxCoTableName("maxCo.dat");
-	interpolationTable<scalar> maxCoTable(maxCoTableName);
-	maxCoTemp = maxCoTable(runTime.value());
-	Info << "Interpolated maxCo: " << maxCoTemp << nl << endl;
-}
-else maxCoTemp = runTime.controlDict().get<scalar>("maxCo");
+if (runTime.controlDict().getOrDefault<Switch>("variableMaxCo", false)) {
+  fileName maxCoTableName("maxCo.dat");
+  interpolationTable<scalar> maxCoTable(maxCoTableName);
+  maxCoTemp = maxCoTable(runTime.value());
+  Info << "Interpolated maxCo: " << maxCoTemp << nl << endl;
+} else
+  maxCoTemp = runTime.controlDict().get<scalar>("maxCo");
 
-scalar maxCo
-(
-    maxCoTemp
-);
+scalar maxCo(maxCoTemp);
 
 scalar maxDeltaT =
     runTime.controlDict().lookupOrDefault<scalar>("maxDeltaT", GREAT);

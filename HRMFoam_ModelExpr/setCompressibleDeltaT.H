@@ -9,21 +9,13 @@ Description
 
 \*---------------------------------------------------------------------------*/
 
-if (adjustTimeStep)
-{
-#   include "compressibleCourantNo.H"
+if (adjustTimeStep) {
+#include "compressibleCourantNo.H"
 
-    if (CoNum > SMALL)
-    {
-        runTime.setDeltaT
-        (
-            Foam::min
-            (
-                maxCo*runTime.deltaT().value()/CoNum,
-                maxDeltaT
-            )
-        );
-    }
+  if (CoNum > SMALL) {
+    runTime.setDeltaT(
+        Foam::min(maxCo * runTime.deltaT().value() / CoNum, maxDeltaT));
+  }
 }
 
 // ************************************************************************* //

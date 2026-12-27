@@ -30,222 +30,157 @@ Description
 
 \*---------------------------------------------------------------------------*/
 
-#include "fvCFD.H"
-#include "processorMeshes.H"
+#include "IOobjectList.H"
 #include "cellSet.H"
 #include "faceSet.H"
+#include "fvCFD.H"
 #include "pointSet.H"
-#include "IOobjectList.H"
+#include "processorMeshes.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-int main(int argc, char *argv[])
-{
-    argList::noParallel();
-#   include "addRegionOption.H"
+int main(int argc, char* argv[]) {
+  argList::noParallel();
+#include "addRegionOption.H"
+#include "createTime.H"
+#include "setRootCase.H"
 
-#   include "setRootCase.H"
-#   include "createTime.H"
+  Info << "Time = " << runTime.timeName() << endl;
 
-    Info<< "Time = " << runTime.timeName() << endl;
+  // Determine the processor count directly
+  label nProcs = 0;
+  while (isDir(args.path() / (word("processor") + name(nProcs)))) {
+    ++nProcs;
+  }
 
-    // Determine the processor count directly
-    label nProcs = 0;
-    while (isDir(args.path()/(word("processor") + name(nProcs))))
-    {
-        ++nProcs;
-    }
+  if (!nProcs) {
+    FatalErrorIn(args.executable())
+        << "No processor* directories found" << exit(FatalError);
+  }
 
-    if (!nProcs)
-    {
-        FatalErrorIn(args.executable())
-            << "No processor* directories found"
-            << exit(FatalError);
-    }
+  PtrList<Time> databases(nProcs);
 
-    PtrList<Time> databases(nProcs);
+  forAll(databases, procI) {
+    databases.set(procI, new Time(Time::controlDictName, args.rootPath(),
+                                  args.caseName() / fileName(word("processor") +
+                                                             name(procI))));
+  }
 
-    forAll (databases, procI)
-    {
-        databases.set
-        (
-            procI,
-            new Time
-            (
-                Time::controlDictName,
-                args.rootPath(),
-                args.caseName()/fileName(word("processor") + name(procI))
-            )
-        );
-    }
+#include "createNamedMesh.H"
 
-#   include "createNamedMesh.H"
+  // Set all times on processor meshes equal to decomposed mesh
+  forAll(databases, procI) {
+    databases[procI].setTime(runTime.timeName(), runTime.timeIndex());
+  }
 
-    // Set all times on processor meshes equal to decomposed mesh
-    forAll (databases, procI)
-    {
-        databases[procI].setTime(runTime.timeName(), runTime.timeIndex());
-    }
+  // Read all meshes and addressing to reconstructed mesh
+  processorMeshes procMeshes(databases, regionName);
 
-    // Read all meshes and addressing to reconstructed mesh
-    processorMeshes procMeshes(databases, regionName);
+  // Find all sets on complete mesh
 
-    // Find all sets on complete mesh
+  // Search for list of objects for the time of the mesh
+  IOobjectList objects(mesh, mesh.facesInstance(),
+                       polyMesh::meshSubDir / "sets");
 
+  Info << "Searched : " << mesh.facesInstance() / polyMesh::meshSubDir / "sets"
+       << nl << "Found    : " << objects.names() << nl << endl;
 
-    // Search for list of objects for the time of the mesh
-    IOobjectList objects
-    (
-        mesh,
-        mesh.facesInstance(),
-        polyMesh::meshSubDir/"sets"
-    );
+  IOobjectList pointObjects(objects.lookupClass(pointSet::typeName));
 
-    Info<< "Searched : " << mesh.facesInstance()/polyMesh::meshSubDir/"sets"
-        << nl
-        << "Found    : " << objects.names() << nl
-        << endl;
+  for (IOobjectList::const_iterator iter = pointObjects.begin();
+       iter != pointObjects.end(); ++iter) {
+    // Set not in memory. Load it.
+    pointSet set(*iter());
 
+    // Go through all processors
+    forAll(procMeshes.meshes(), procI) {
+      const labelList& addr = procMeshes.pointProcAddressing()[procI];
 
-    IOobjectList pointObjects(objects.lookupClass(pointSet::typeName));
+      labelHashSet procSet;
 
-    for
-    (
-        IOobjectList::const_iterator iter = pointObjects.begin();
-        iter != pointObjects.end();
-        ++iter
-    )
-    {
-        // Set not in memory. Load it.
-        pointSet set(*iter());
-
-        // Go through all processors
-        forAll (procMeshes.meshes(), procI)
-        {
-            const labelList& addr = procMeshes.pointProcAddressing()[procI];
-
-            labelHashSet procSet;
-
-            forAll (addr, pointI)
-            {
-                if (set.found(addr[pointI]))
-                {
-                    procSet.insert(pointI);
-                }
-            }
-
-            if (!procSet.empty())
-            {
-                // Set created, write it
-                Info<< "Writing point set " << set.name()
-                    << " on processor " << procI << endl;
-                pointSet cs
-                (
-                    procMeshes.meshes()[procI],
-                    set.name(),
-                    procSet,
-                    IOobject::NO_WRITE
-                );
-                cs.write();
-            }
+      forAll(addr, pointI) {
+        if (set.found(addr[pointI])) {
+          procSet.insert(pointI);
         }
+      }
+
+      if (!procSet.empty()) {
+        // Set created, write it
+        Info << "Writing point set " << set.name() << " on processor " << procI
+             << endl;
+        pointSet cs(procMeshes.meshes()[procI], set.name(), procSet,
+                    IOobject::NO_WRITE);
+        cs.write();
+      }
     }
+  }
 
-    IOobjectList faceObjects(objects.lookupClass(faceSet::typeName));
+  IOobjectList faceObjects(objects.lookupClass(faceSet::typeName));
 
-    for
-    (
-        IOobjectList::const_iterator iter = faceObjects.begin();
-        iter != faceObjects.end();
-        ++iter
-    )
-    {
-        // Set not in memory. Load it.
-        faceSet set(*iter());
+  for (IOobjectList::const_iterator iter = faceObjects.begin();
+       iter != faceObjects.end(); ++iter) {
+    // Set not in memory. Load it.
+    faceSet set(*iter());
 
-        // Go through all processors
-        forAll (procMeshes.meshes(), procI)
-        {
-            const labelList& addr = procMeshes.faceProcAddressing()[procI];
+    // Go through all processors
+    forAll(procMeshes.meshes(), procI) {
+      const labelList& addr = procMeshes.faceProcAddressing()[procI];
 
-            labelHashSet procSet;
+      labelHashSet procSet;
 
-            forAll (addr, faceI)
-            {
-                // Note faceProcAddressing peculiarity:
-                // change of sign and offset.  HJ, 7/Mar/2011
-                if (set.found(mag(addr[faceI]) - 1))
-                {
-                    procSet.insert(faceI);
-                }
-            }
-
-            if (!procSet.empty())
-            {
-                // Set created, write it
-                Info<< "Writing face set " << set.name()
-                    << " on processor " << procI << endl;
-                faceSet cs
-                (
-                    procMeshes.meshes()[procI],
-                    set.name(),
-                    procSet,
-                    IOobject::NO_WRITE
-                );
-                cs.write();
-            }
+      forAll(addr, faceI) {
+        // Note faceProcAddressing peculiarity:
+        // change of sign and offset.  HJ, 7/Mar/2011
+        if (set.found(mag(addr[faceI]) - 1)) {
+          procSet.insert(faceI);
         }
+      }
+
+      if (!procSet.empty()) {
+        // Set created, write it
+        Info << "Writing face set " << set.name() << " on processor " << procI
+             << endl;
+        faceSet cs(procMeshes.meshes()[procI], set.name(), procSet,
+                   IOobject::NO_WRITE);
+        cs.write();
+      }
     }
+  }
 
-    IOobjectList cellObjects(objects.lookupClass(cellSet::typeName));
+  IOobjectList cellObjects(objects.lookupClass(cellSet::typeName));
 
-    for
-    (
-        IOobjectList::const_iterator iter = cellObjects.begin();
-        iter != cellObjects.end();
-        ++iter
-    )
-    {
-        // Set not in memory. Load it.
-        cellSet set(*iter());
+  for (IOobjectList::const_iterator iter = cellObjects.begin();
+       iter != cellObjects.end(); ++iter) {
+    // Set not in memory. Load it.
+    cellSet set(*iter());
 
-        // Go through all processors
-        forAll (procMeshes.meshes(), procI)
-        {
-            const labelList& addr = procMeshes.cellProcAddressing()[procI];
+    // Go through all processors
+    forAll(procMeshes.meshes(), procI) {
+      const labelList& addr = procMeshes.cellProcAddressing()[procI];
 
-            labelHashSet procSet;
+      labelHashSet procSet;
 
-            forAll (addr, cellI)
-            {
-                if (set.found(addr[cellI]))
-                {
-                    procSet.insert(cellI);
-                }
-            }
-
-//            if (!procSet.empty())
-//            {
-                // Set created, write it
-                Info<< "Writing cell set " << set.name()
-                    << " on processor " << procI << endl;
-                cellSet cs
-                (
-                    procMeshes.meshes()[procI],
-                    set.name(),
-                    procSet,
-                    IOobject::NO_WRITE
-                );
-                cs.write();
-//            }
+      forAll(addr, cellI) {
+        if (set.found(addr[cellI])) {
+          procSet.insert(cellI);
         }
+      }
+
+      //            if (!procSet.empty())
+      //            {
+      // Set created, write it
+      Info << "Writing cell set " << set.name() << " on processor " << procI
+           << endl;
+      cellSet cs(procMeshes.meshes()[procI], set.name(), procSet,
+                 IOobject::NO_WRITE);
+      cs.write();
+      //            }
     }
+  }
 
+  Info << "End.\n" << endl;
 
-    Info<< "End.\n" << endl;
-
-    return 0;
+  return 0;
 }
-
 
 // ************************************************************************* //

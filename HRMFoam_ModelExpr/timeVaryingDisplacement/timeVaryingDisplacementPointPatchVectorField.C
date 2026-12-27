@@ -35,118 +35,83 @@ Author
 
 \*---------------------------------------------------------------------------*/
 
-#include "timeVaryingDisplacementPointPatchVectorField.H"
-#include "pointPatchFields.H"
-#include "polyMesh.H"
 #include "Time.H"
 #include "addToRunTimeSelectionTable.H"
+#include "pointPatchFields.H"
+#include "polyMesh.H"
+#include "timeVaryingDisplacementPointPatchVectorField.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-namespace Foam
-{
+namespace Foam {
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 timeVaryingDisplacementPointPatchVectorField::
-timeVaryingDisplacementPointPatchVectorField
-(
-    const pointPatch& p,
-    const DimensionedField<vector, pointMesh>& iF
-)
-:
-    fixedValuePointPatchVectorField(p, iF),
-    axis_(Zero),
-    table_()
-{}
-
+    timeVaryingDisplacementPointPatchVectorField(
+        const pointPatch& p, const DimensionedField<vector, pointMesh>& iF)
+    : fixedValuePointPatchVectorField(p, iF), axis_(Zero), table_() {}
 
 timeVaryingDisplacementPointPatchVectorField::
-timeVaryingDisplacementPointPatchVectorField
-(
-    const pointPatch& p,
-    const DimensionedField<vector, pointMesh>& iF,
-    const dictionary& dict
-)
-:
-    fixedValuePointPatchVectorField(p, iF, dict),
-    axis_(dict.lookup("axis")),
-    table_(dict)
-{
-    // Normalize the axis
-    axis_.normalise();
+    timeVaryingDisplacementPointPatchVectorField(
+        const pointPatch& p, const DimensionedField<vector, pointMesh>& iF,
+        const dictionary& dict)
+    : fixedValuePointPatchVectorField(p, iF, dict),
+      axis_(dict.lookup("axis")),
+      table_(dict) {
+  // Normalize the axis
+  axis_.normalise();
 }
 
+timeVaryingDisplacementPointPatchVectorField::
+    timeVaryingDisplacementPointPatchVectorField(
+        const timeVaryingDisplacementPointPatchVectorField& ptf,
+        const pointPatch& p, const DimensionedField<vector, pointMesh>& iF,
+        const pointPatchFieldMapper& mapper)
+    : fixedValuePointPatchVectorField(ptf, p, iF, mapper),
+      axis_(ptf.axis_),
+      table_(ptf.table_) {}
 
 timeVaryingDisplacementPointPatchVectorField::
-timeVaryingDisplacementPointPatchVectorField
-(
-    const timeVaryingDisplacementPointPatchVectorField& ptf,
-    const pointPatch& p,
-    const DimensionedField<vector, pointMesh>& iF,
-    const pointPatchFieldMapper& mapper
-)
-:
-    fixedValuePointPatchVectorField(ptf, p, iF, mapper),
-    axis_(ptf.axis_),
-    table_(ptf.table_)
-{}
-
-
-timeVaryingDisplacementPointPatchVectorField::
-timeVaryingDisplacementPointPatchVectorField
-(
-    const timeVaryingDisplacementPointPatchVectorField& ptf,
-    const DimensionedField<vector, pointMesh>& iF
-)
-:
-    fixedValuePointPatchVectorField(ptf, iF),
-    axis_(ptf.axis_),
-    table_(ptf.table_)
-{}
-
+    timeVaryingDisplacementPointPatchVectorField(
+        const timeVaryingDisplacementPointPatchVectorField& ptf,
+        const DimensionedField<vector, pointMesh>& iF)
+    : fixedValuePointPatchVectorField(ptf, iF),
+      axis_(ptf.axis_),
+      table_(ptf.table_) {}
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-void timeVaryingDisplacementPointPatchVectorField::updateCoeffs()
-{
-    if (this->updated())
-    {
-        return;
-    }
+void timeVaryingDisplacementPointPatchVectorField::updateCoeffs() {
+  if (this->updated()) {
+    return;
+  }
 
-    const polyMesh& mesh = this->internalField().mesh()();
-    const Time& t = mesh.time();
+  const polyMesh& mesh = this->internalField().mesh()();
+  const Time& t = mesh.time();
 
-    // Fetch old / new displacement values
-    scalar newVal = table_(t.value());
-    scalar oldVal = table_(t.value() - t.deltaT().value());
+  // Fetch old / new displacement values
+  scalar newVal = table_(t.value());
+  scalar oldVal = table_(t.value() - t.deltaT().value());
 
-    Field<vector>::operator= ( axis_ * (newVal - oldVal) );
+  Field<vector>::operator=(axis_*(newVal - oldVal));
 
-    fixedValuePointPatchVectorField::updateCoeffs();
+  fixedValuePointPatchVectorField::updateCoeffs();
 }
 
+void timeVaryingDisplacementPointPatchVectorField::write(Ostream& os) const {
+  os.writeKeyword("axis") << axis_ << token::END_STATEMENT << nl;
 
-void timeVaryingDisplacementPointPatchVectorField::write(Ostream& os) const
-{
-    os.writeKeyword("axis")
-        << axis_ << token::END_STATEMENT << nl;
-
-    writeEntry("value", os);
+  writeEntry("value", os);
 }
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-makePointPatchTypeField
-(
-    pointPatchVectorField,
-    timeVaryingDisplacementPointPatchVectorField
-);
+makePointPatchTypeField(pointPatchVectorField,
+                        timeVaryingDisplacementPointPatchVectorField);
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace Foam
+}  // End namespace Foam
 
 // ************************************************************************* //

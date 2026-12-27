@@ -46,102 +46,74 @@ SourceFiles
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-namespace Foam
-{
+namespace Foam {
 
 /*---------------------------------------------------------------------------*\
         Class timeVaryingDisplacementPointPatchVectorField Declaration
 \*---------------------------------------------------------------------------*/
 
 class timeVaryingDisplacementPointPatchVectorField
-:
-    public fixedValuePointPatchVectorField
-{
-    // Private data
+    : public fixedValuePointPatchVectorField {
+  // Private data
 
-        //- Axis of displacement
-        vector axis_;
+  //- Axis of displacement
+  vector axis_;
 
-        //- Interpolation table
-        interpolationTable<scalar> table_;
+  //- Interpolation table
+  interpolationTable<scalar> table_;
 
-public:
+ public:
+  //- Runtime type information
+  TypeName("timeVaryingDisplacement");
 
-    //- Runtime type information
-    TypeName("timeVaryingDisplacement");
+  // Constructors
 
+  //- Construct from patch and internal field
+  timeVaryingDisplacementPointPatchVectorField(
+      const pointPatch&, const DimensionedField<vector, pointMesh>&);
 
-    // Constructors
+  //- Construct from patch, internal field and dictionary
+  timeVaryingDisplacementPointPatchVectorField(
+      const pointPatch&, const DimensionedField<vector, pointMesh>&,
+      const dictionary&);
 
-        //- Construct from patch and internal field
-        timeVaryingDisplacementPointPatchVectorField
-        (
-            const pointPatch&,
-            const DimensionedField<vector, pointMesh>&
-        );
+  //- Construct by mapping given patchField<vector> onto a new patch
+  timeVaryingDisplacementPointPatchVectorField(
+      const timeVaryingDisplacementPointPatchVectorField&, const pointPatch&,
+      const DimensionedField<vector, pointMesh>&, const pointPatchFieldMapper&);
 
-        //- Construct from patch, internal field and dictionary
-        timeVaryingDisplacementPointPatchVectorField
-        (
-            const pointPatch&,
-            const DimensionedField<vector, pointMesh>&,
-            const dictionary&
-        );
+  //- Construct and return a clone
+  virtual autoPtr<pointPatchField<vector> > clone() const {
+    return autoPtr<pointPatchField<vector> >(
+        new timeVaryingDisplacementPointPatchVectorField(*this));
+  }
 
-        //- Construct by mapping given patchField<vector> onto a new patch
-        timeVaryingDisplacementPointPatchVectorField
-        (
-            const timeVaryingDisplacementPointPatchVectorField&,
-            const pointPatch&,
-            const DimensionedField<vector, pointMesh>&,
-            const pointPatchFieldMapper&
-        );
+  //- Construct as copy setting internal field reference
+  timeVaryingDisplacementPointPatchVectorField(
+      const timeVaryingDisplacementPointPatchVectorField&,
+      const DimensionedField<vector, pointMesh>&);
 
-        //- Construct and return a clone
-        virtual autoPtr<pointPatchField<vector> > clone() const
-        {
-            return autoPtr<pointPatchField<vector> >
-            (
-                new timeVaryingDisplacementPointPatchVectorField(*this)
-            );
-        }
+  //- Construct and return a clone setting internal field reference
+  virtual autoPtr<pointPatchField<vector> > clone(
+      const DimensionedField<vector, pointMesh>& iF) const {
+    return autoPtr<pointPatchField<vector> >(
+        new timeVaryingDisplacementPointPatchVectorField(*this, iF));
+  }
 
-        //- Construct as copy setting internal field reference
-        timeVaryingDisplacementPointPatchVectorField
-        (
-            const timeVaryingDisplacementPointPatchVectorField&,
-            const DimensionedField<vector, pointMesh>&
-        );
+  // Member functions
 
-        //- Construct and return a clone setting internal field reference
-        virtual autoPtr<pointPatchField<vector> > clone
-        (
-            const DimensionedField<vector, pointMesh>& iF
-        ) const
-        {
-            return autoPtr<pointPatchField<vector> >
-            (
-                new timeVaryingDisplacementPointPatchVectorField(*this, iF)
-            );
-        }
+  // Evaluation functions
 
+  //- Update the coefficients associated with the patch field
+  virtual void updateCoeffs();
 
-    // Member functions
-
-        // Evaluation functions
-
-            //- Update the coefficients associated with the patch field
-            virtual void updateCoeffs();
-
-
-        //- Write
-        virtual void write(Ostream&) const;
+  //- Write
+  virtual void write(Ostream&) const;
 };
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace Foam
+}  // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

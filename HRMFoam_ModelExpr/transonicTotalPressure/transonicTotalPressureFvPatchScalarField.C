@@ -23,159 +23,118 @@ License
     Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA
 
 \*---------------------------------------------------------------------------*/
-#include "transonicTotalPressureFvPatchScalarField.H"
-#include "fvPatchFieldMapper.H"
-#include "addToRunTimeSelectionTable.H"
-#include "volFields.H"
-#include "surfaceFields.H"
 #include "./propReader/refprop/refprop.H"
 #include "./propReader/utrc/utrc.H"
-
+#include "addToRunTimeSelectionTable.H"
+#include "fvPatchFieldMapper.H"
+#include "surfaceFields.H"
+#include "transonicTotalPressureFvPatchScalarField.H"
+#include "volFields.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-namespace Foam
-{
-
+namespace Foam {
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-transonicTotalPressureFvPatchScalarField::transonicTotalPressureFvPatchScalarField
-(
-    const fvPatch& p,
-    const DimensionedField<scalar, volMesh>& iF
-)
-:
-    mixedFvPatchScalarField(p, iF),
-    p0_(0.0),
-    phiName_("phi")
-{
-    this->refValue() = pTraits<scalar>::zero;
-    this->refGrad() = pTraits<scalar>::zero;
-    this->valueFraction() = 0.0;
+transonicTotalPressureFvPatchScalarField::
+    transonicTotalPressureFvPatchScalarField(
+        const fvPatch& p, const DimensionedField<scalar, volMesh>& iF)
+    : mixedFvPatchScalarField(p, iF), p0_(0.0), phiName_("phi") {
+  this->refValue() = pTraits<scalar>::zero;
+  this->refGrad() = pTraits<scalar>::zero;
+  this->valueFraction() = 0.0;
 }
 
+transonicTotalPressureFvPatchScalarField::
+    transonicTotalPressureFvPatchScalarField(
+        const transonicTotalPressureFvPatchScalarField& ptf, const fvPatch& p,
+        const DimensionedField<scalar, volMesh>& iF,
+        const fvPatchFieldMapper& mapper)
+    : mixedFvPatchScalarField(ptf, p, iF, mapper),
+      p0_(ptf.p0_),
+      phiName_(ptf.phiName_) {}
 
-transonicTotalPressureFvPatchScalarField::transonicTotalPressureFvPatchScalarField
-(
-    const transonicTotalPressureFvPatchScalarField& ptf,
-    const fvPatch& p,
-    const DimensionedField<scalar, volMesh>& iF,
-    const fvPatchFieldMapper& mapper
-)
-:
-    mixedFvPatchScalarField(ptf, p, iF, mapper),
-    p0_(ptf.p0_),
-    phiName_(ptf.phiName_)
-{}
+transonicTotalPressureFvPatchScalarField::
+    transonicTotalPressureFvPatchScalarField(
+        const fvPatch& p, const DimensionedField<scalar, volMesh>& iF,
+        const dictionary& dict)
+    : mixedFvPatchField<scalar>(p, iF),
+      p0_(readScalar(dict.lookup("p0"))),
+      phiName_("phi") {
+  if (dict.found("value")) {
+    fvPatchField<scalar>::operator=(Field<scalar>("value", dict, p.size()));
+  } else {
+    fvPatchField<scalar>::operator=(this->refValue());
+  }
 
+  this->refGrad() = pTraits<scalar>::zero;
+  this->valueFraction() = 0.0;
 
-transonicTotalPressureFvPatchScalarField::transonicTotalPressureFvPatchScalarField
-(
-    const fvPatch& p,
-    const DimensionedField<scalar, volMesh>& iF,
-    const dictionary& dict
-)
-:
-    mixedFvPatchField<scalar>(p, iF),
-    p0_(readScalar(dict.lookup("p0"))),
-    phiName_("phi")
-{
-
-
-    if (dict.found("value"))
-    {
-        fvPatchField<scalar>::operator=
-        (
-            Field<scalar>("value", dict, p.size())
-        );
-    }
-    else
-    {
-        fvPatchField<scalar>::operator=(this->refValue());
-    }
-
-    this->refGrad() = pTraits<scalar>::zero;
-    this->valueFraction() = 0.0;
-
-    if (dict.found("phi"))
-    {
-        dict.lookup("phi") >> phiName_;
-    }
+  if (dict.found("phi")) {
+    dict.lookup("phi") >> phiName_;
+  }
 }
 
+transonicTotalPressureFvPatchScalarField::
+    transonicTotalPressureFvPatchScalarField(
+        const transonicTotalPressureFvPatchScalarField& ptf)
+    : mixedFvPatchScalarField(ptf), p0_(ptf.p0_), phiName_(ptf.phiName_) {}
 
-transonicTotalPressureFvPatchScalarField::transonicTotalPressureFvPatchScalarField
-(
-    const transonicTotalPressureFvPatchScalarField& ptf
-)
-:
-    mixedFvPatchScalarField(ptf),
-    p0_(ptf.p0_),
-    phiName_(ptf.phiName_)
-{}
-
-
-transonicTotalPressureFvPatchScalarField::transonicTotalPressureFvPatchScalarField
-(
-    const transonicTotalPressureFvPatchScalarField& ptf,
-    const DimensionedField<scalar, volMesh>& iF
-)
-:
-    mixedFvPatchScalarField(ptf, iF),
-    p0_(ptf.p0_),
-    phiName_(ptf.phiName_)
-{}
-
+transonicTotalPressureFvPatchScalarField::
+    transonicTotalPressureFvPatchScalarField(
+        const transonicTotalPressureFvPatchScalarField& ptf,
+        const DimensionedField<scalar, volMesh>& iF)
+    : mixedFvPatchScalarField(ptf, iF), p0_(ptf.p0_), phiName_(ptf.phiName_) {}
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
+void transonicTotalPressureFvPatchScalarField::updateCoeffs() {
+  if (updated()) {
+    return;
+  }
 
-void transonicTotalPressureFvPatchScalarField::updateCoeffs()
-{
-   if (updated())
-   {
-       return;
-   }
+  // fvsPatchField<scalar> phip =
+  // this->patch().lookupPatchField<surfaceScalarField>(phiName_);
+  const auto& phip =
+      this->patch().lookupPatchField<surfaceScalarField>(phiName_);
 
-   //fvsPatchField<scalar> phip = this->patch().lookupPatchField<surfaceScalarField>(phiName_);
-  const auto& phip = this->patch().lookupPatchField<surfaceScalarField>(phiName_);
+  const fvPatchField<scalar>& psi =
+      this->patch().lookupPatchField<volScalarField>("thermo:psi");
 
-   const fvPatchField<scalar>& psi = this->patch().lookupPatchField<volScalarField>("thermo:psi");
+  const fvPatchField<scalar>& rho =
+      this->patch().lookupPatchField<volScalarField>("rho");
 
-   const fvPatchField<scalar>& rho = this->patch().lookupPatchField<volScalarField>("rho");
+  const fvPatchField<vector>& Up =
+      this->patch().lookupPatchField<volVectorField>("U");
 
-   const fvPatchField<vector>& Up = this->patch().lookupPatchField<volVectorField>("U");
+  // BC = valueFraction*refValue
+  // + (1-valueFraction)*(internalValue+refGrad/deltaCoeff)
 
-   // BC = valueFraction*refValue
-   // + (1-valueFraction)*(internalValue+refGrad/deltaCoeff)
+  this->refValue() = p0_ - 0.5 * rho * (1.0 - pos(phip)) * magSqr(Up);
+  this->valueFraction() =
+      Foam::max(1 - psi * magSqr(Up), 0.0) * pos(phip) + (1 - pos(phip));
+  this->refGrad() = pTraits<scalar>::zero;
 
-   this->refValue() = p0_ - 0.5*rho*(1.0 - pos(phip))*magSqr(Up);
-   this->valueFraction() = Foam::max(1 - psi*magSqr(Up),0.0)*pos(phip)+(1-pos(phip));
-   this->refGrad() = pTraits<scalar>::zero;
-
-   mixedFvPatchScalarField::updateCoeffs();
+  mixedFvPatchScalarField::updateCoeffs();
 }
 
+void transonicTotalPressureFvPatchScalarField::write(Ostream& os) const {
+  fvPatchField<scalar>::write(os);
+  if (phiName_ != "phi") {
+    os.writeKeyword("phi") << phiName_ << token::END_STATEMENT << nl;
+  }
+  this->refValue().writeEntry("inletValue", os);
 
-void transonicTotalPressureFvPatchScalarField::write(Ostream& os) const
-{
-    fvPatchField<scalar>::write(os);
-    if (phiName_ != "phi")
-    {
-        os.writeKeyword("phi")
-            << phiName_ << token::END_STATEMENT << nl;
-    }
-    this->refValue().writeEntry("inletValue", os);
+  os.writeKeyword("p0") << p0_ << token::END_STATEMENT << nl;
 
-    os.writeKeyword("p0")<<p0_<<token::END_STATEMENT <<nl;
-
-    this->writeEntry("value", os);
+  this->writeEntry("value", os);
 }
 
-makePatchTypeField(fvPatchScalarField, transonicTotalPressureFvPatchScalarField);
+makePatchTypeField(fvPatchScalarField,
+                   transonicTotalPressureFvPatchScalarField);
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace Foam
+}  // End namespace Foam
 
 // ************************************************************************* //

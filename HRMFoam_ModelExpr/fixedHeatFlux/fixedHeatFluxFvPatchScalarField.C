@@ -27,142 +27,97 @@ License
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::fixedHeatFluxFvPatchScalarField::fixedHeatFluxFvPatchScalarField
-(
-    const fvPatch& p,
-    const DimensionedField<scalar, volMesh>& iF
-)
-:
-    fixedGradientFvPatchScalarField(p, iF),
-    heatFlux_(p.size(),0.0)
-{}
+Foam::fixedHeatFluxFvPatchScalarField::fixedHeatFluxFvPatchScalarField(
+    const fvPatch& p, const DimensionedField<scalar, volMesh>& iF)
+    : fixedGradientFvPatchScalarField(p, iF), heatFlux_(p.size(), 0.0) {}
 
-
-Foam::fixedHeatFluxFvPatchScalarField::fixedHeatFluxFvPatchScalarField
-(
-    const fixedHeatFluxFvPatchScalarField& ptf,
-    const fvPatch& p,
+Foam::fixedHeatFluxFvPatchScalarField::fixedHeatFluxFvPatchScalarField(
+    const fixedHeatFluxFvPatchScalarField& ptf, const fvPatch& p,
     const DimensionedField<scalar, volMesh>& iF,
-    const fvPatchFieldMapper& mapper
-)
-:
-    fixedGradientFvPatchScalarField(ptf, p, iF, mapper),
-    heatFlux_(ptf.heatFlux_)
-{}
+    const fvPatchFieldMapper& mapper)
+    : fixedGradientFvPatchScalarField(ptf, p, iF, mapper),
+      heatFlux_(ptf.heatFlux_) {}
 
-
-Foam::fixedHeatFluxFvPatchScalarField::fixedHeatFluxFvPatchScalarField
-(
-    const fvPatch& p,
-    const DimensionedField<scalar, volMesh>& iF,
-    const dictionary& dict
-)
-:
-    fixedGradientFvPatchScalarField(p, iF),
-    heatFlux_("heatFlux",dict,p.size())
-{
-    if (dict.found("gradient"))
-    {
-        gradient() = scalarField("gradient", dict, p.size());
-        fixedGradientFvPatchScalarField::updateCoeffs();
-        fixedGradientFvPatchScalarField::evaluate();
-    }
-    else
-    {
-        fvPatchField<scalar>::operator=(patchInternalField());
-        gradient() = 0.0;
-    }
+Foam::fixedHeatFluxFvPatchScalarField::fixedHeatFluxFvPatchScalarField(
+    const fvPatch& p, const DimensionedField<scalar, volMesh>& iF,
+    const dictionary& dict)
+    : fixedGradientFvPatchScalarField(p, iF),
+      heatFlux_("heatFlux", dict, p.size()) {
+  if (dict.found("gradient")) {
+    gradient() = scalarField("gradient", dict, p.size());
+    fixedGradientFvPatchScalarField::updateCoeffs();
+    fixedGradientFvPatchScalarField::evaluate();
+  } else {
+    fvPatchField<scalar>::operator=(patchInternalField());
+    gradient() = 0.0;
+  }
 }
 
+Foam::fixedHeatFluxFvPatchScalarField::fixedHeatFluxFvPatchScalarField(
+    const fixedHeatFluxFvPatchScalarField& wbppsf)
+    : fixedGradientFvPatchScalarField(wbppsf), heatFlux_(wbppsf.heatFlux_) {}
 
-Foam::fixedHeatFluxFvPatchScalarField::fixedHeatFluxFvPatchScalarField
-(
-    const fixedHeatFluxFvPatchScalarField& wbppsf
-)
-:
-    fixedGradientFvPatchScalarField(wbppsf),
-    heatFlux_(wbppsf.heatFlux_)
-{}
-
-
-Foam::fixedHeatFluxFvPatchScalarField::fixedHeatFluxFvPatchScalarField
-(
+Foam::fixedHeatFluxFvPatchScalarField::fixedHeatFluxFvPatchScalarField(
     const fixedHeatFluxFvPatchScalarField& wbppsf,
-    const DimensionedField<scalar, volMesh>& iF
-)
-:
-    fixedGradientFvPatchScalarField(wbppsf, iF),
-    heatFlux_(wbppsf.heatFlux_)
-{}
-
+    const DimensionedField<scalar, volMesh>& iF)
+    : fixedGradientFvPatchScalarField(wbppsf, iF),
+      heatFlux_(wbppsf.heatFlux_) {}
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-void Foam::fixedHeatFluxFvPatchScalarField::updateCoeffs()
-{
-    if (updated())
-    {
-        return;
-    }
+void Foam::fixedHeatFluxFvPatchScalarField::updateCoeffs() {
+  if (updated()) {
+    return;
+  }
 
-  const fvPatchField<scalar>& x = this->patch().lookupPatchField<volScalarField>("x");
+  const fvPatchField<scalar>& x =
+      this->patch().lookupPatchField<volScalarField>("x");
 
-  const fvPatchField<scalar>& y = this->patch().lookupPatchField<volScalarField>("y");
+  const fvPatchField<scalar>& y =
+      this->patch().lookupPatchField<volScalarField>("y");
 
-  const fvPatchField<scalar>& K = this->patch().lookupPatchField<volScalarField>("K");
+  const fvPatchField<scalar>& K =
+      this->patch().lookupPatchField<volScalarField>("K");
 
+  const IOdictionary& thermProps =
+      this->db().objectRegistry::lookupObject<IOdictionary>(
+          "thermophysicalProperties");
 
-    const IOdictionary& thermProps =
-      this->db().objectRegistry::lookupObject<IOdictionary>("thermophysicalProperties");
+  const dimensionedScalar cpGas("cpGas", thermProps);
+  const dimensionedScalar cpV("cpV", thermProps);
+  const dimensionedScalar cpL("cpL", thermProps);
 
+  const scalarField cpMix((1 - x) * (1 - y) * cpL.value() +
+                          x * (1 - y) * cpV.value() + y * cpGas.value());
 
-    const dimensionedScalar cpGas("cpGas", thermProps);
-    const dimensionedScalar cpV("cpV", thermProps);
-    const dimensionedScalar cpL("cpL", thermProps);
+  scalarField alphaMix(K / cpMix);
 
-    const scalarField cpMix
-    (
-        (1-x)*(1-y)*cpL.value()
-      + x*(1-y)*cpV.value() + y*cpGas.value()
-    );
+  if (x.db().foundObject<volScalarField>("alphat")) {
+    const fvPatchField<scalar>& alphat =
+        this->patch().lookupPatchField<volScalarField>("alphat");
 
-    scalarField alphaMix(K/cpMix);
+    alphaMix += alphat;
+  }
 
+  gradient() = heatFlux_ / alphaMix;  // assumes non-zero alphaMix
 
-    if (x.db().foundObject<volScalarField>("alphat"))
-    {
-      const fvPatchField<scalar>& alphat = this->patch().lookupPatchField<volScalarField>("alphat");
-
-      alphaMix += alphat;
-    }
-
-    gradient() = heatFlux_ / alphaMix;  // assumes non-zero alphaMix
-
-    fixedGradientFvPatchScalarField::updateCoeffs();
+  fixedGradientFvPatchScalarField::updateCoeffs();
 }
 
+void Foam::fixedHeatFluxFvPatchScalarField::write(Ostream& os) const {
+  fvPatchScalarField::write(os);
 
-void Foam::fixedHeatFluxFvPatchScalarField::write(Ostream& os) const
-{
-    fvPatchScalarField::write(os);
+  this->heatFlux_.writeEntry("heatFlux", os);
 
-    this->heatFlux_.writeEntry("heatFlux",os);
+  gradient().writeEntry("gradient", os);
 
-    gradient().writeEntry("gradient", os);
-
-    this->writeEntry("value", os);  // this is just here to make paraFoam happy
+  this->writeEntry("value", os);  // this is just here to make paraFoam happy
 }
-
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-namespace Foam
-{
-    makePatchTypeField
-    (
-        fvPatchScalarField,
-        fixedHeatFluxFvPatchScalarField
-    );
+namespace Foam {
+makePatchTypeField(fvPatchScalarField, fixedHeatFluxFvPatchScalarField);
 }
 
 // ************************************************************************* //
