@@ -18,6 +18,19 @@ dimensionedScalar theta_0("theta_0", thermophysicalProperties);
 //variables required for the D-Zcorrelation
 dimensionedScalar alphaFracExp("alphaFracExp", thermophysicalProperties);
 
+dimensionedScalar alphaFracMin
+(
+    dimensionedScalar::getOrDefault("alphaFracMin", thermophysicalProperties, SMALL)
+);
+
+if (!thermophysicalProperties.found("alphaFracMin"))
+{
+    WarningInFunction
+        << "Entry 'alphaFracMin' not found in " << thermophysicalProperties.name()
+        << "; using default value " << alphaFracMin.value() << nl
+        << endl;
+}
+
 dimensionedScalar pNonDimExp("pNonDimExp", thermophysicalProperties);
 
 //if pcritical is yes, then the value will be read in from the fluid.dat
@@ -70,5 +83,3 @@ if (!adiabatic)
   }
 
 dimensionedScalar cpGas("cpGas", thermophysicalProperties);
-
-

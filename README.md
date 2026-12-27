@@ -38,13 +38,11 @@ Modified from previous version to account for API changes in fvPatchField.
 Should be backward compatible with OFv24.
 
 New features added:
-* Dec 2026: sealWithStaticMesh has a linear ramp-down to true zero, starting at sealRampThreshold over time sealRampDuration.
-  These constants default to 0.01 and slRelaxation if not set in sealConstants.
-  This prevents the implicit Euler ramping from never truly reaching zero.
-
-* Dec 2026: seal field is read on restart if it exists, and the sealing continues rather than jumping to zero.
-
-* Dec 2026: writePsiSOS in controlDict will calculate and write the isenthalpic sound speed (Model.psi()^0.5).
+* Dec 2026:
+  - sealWithStaticMesh has a linear ramp-down to true zero, starting at sealRampThreshold over time sealRampDuration. These constants default to 0.01 and slRelaxation if not set in sealConstants. This prevents the implicit Euler ramping from never truly reaching zero.
+  - seal field is read on restart if it exists, and the sealing continues rather than jumping to zero.
+  - optional writePsiSOS in controlDict will calculate and write the isenthalpic sound speed (Model.psi()^0.5).
+  - optional alphaFracMin in thermophysicalProperties sets the floor on the alphaFrac used in the DZ-equation, which defaults to SMALL if not provided (for backward compatibility with older cases).
 
 #### HRMFoam_OFv24
 HRMFoam source code for ESI OpenFOAM v22xx up to v24xx.

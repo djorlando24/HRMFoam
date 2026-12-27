@@ -41,6 +41,7 @@ modelCalc::modelCalc
     bool  compressible,
     dimensionedScalar  theta_floor,
     dimensionedScalar  alphaFracExp,
+    dimensionedScalar  alphaFracMin,
     const volScalarField& h,
     volScalarField&  rho,
     volScalarField& x,
@@ -56,6 +57,7 @@ modelCalc::modelCalc
     compressible_(compressible),
     theta_floor_(theta_floor),
     alphaFracExp_(alphaFracExp),
+    alphaFracMin_(alphaFracMin),
     runTime_(U.time()),
     Rgas_    ("Rgas",    dimensionSet(0,  2, -2, -1, 0, 0, 0) ,0.0),
     cpGas_   ("cpGas",   dimensionSet(0,  2, -2, -1, 0, 0, 0) ,0.0),
@@ -578,7 +580,7 @@ tmp<volScalarField> modelCalc::getModel
 
    //D-Z correlation
    theta_= theta_0_
-         *pow(max(alphaFrac_,SMALL),alphaFracExp_)
+         *pow(max(alphaFrac_,alphaFracMin_),alphaFracExp_)
          *pow(pNonDim_,pNonDimExp_);
    //for future considerion,  a correction for large alphaFrac:    *pow(max(1.0-alphaFrac,SMALL),alphaFracExp);
 

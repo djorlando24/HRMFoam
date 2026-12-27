@@ -157,6 +157,7 @@ Info<< "Writing initial dummy T field\n" << endl;
         compressible,
         theta_floor,
         alphaFracExp,
+        alphaFracMin,
         h,
         rho,
         x,

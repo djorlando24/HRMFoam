@@ -68,6 +68,7 @@ class modelCalc
       bool compressible_;
       dimensionedScalar theta_floor_;
       dimensionedScalar alphaFracExp_;
+      dimensionedScalar alphaFracMin_;
       const Time& runTime_;
 
 
@@ -135,6 +136,7 @@ public:
       bool  compressible,
       dimensionedScalar  theta_floor,
       dimensionedScalar  alphaFracExp,
+      dimensionedScalar  alphaFracMin,
       const volScalarField&  h,
       volScalarField&  rho,
       volScalarField&  x,
