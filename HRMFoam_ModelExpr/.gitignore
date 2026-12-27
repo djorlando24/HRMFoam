@@ -82,4 +82,5 @@ doc/Doxygen/DTAGS
 /tutorialsTest
 
 # build
-/Make/darwin64ClangDPInt64Opt
+darwin64ClangDPInt64Opt/
+linux64GccDPInt64Opt/
