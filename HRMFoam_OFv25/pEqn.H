@@ -23,8 +23,13 @@ for (int nonOrth = 0; nonOrth <= nNonOrthCorr; nonOrth++)
       //Model.update_psi(rhoEOS,y,x,h);
       Model.update_psi(rho,y,x,h); // suggested by Sasan 21 Oct 2021 - see EP 1548
 
-      //uncomment psi2phase here and in createFields to have psi written for post-processing
-      //psi2phase=Model.psi();
+      // Calculate isenthalpic sound speed from psi if required
+      if (psiSOSPtr.valid()) {
+          volScalarField& psiSOS = psiSOSPtr.ref(); // get field from ptr, if allocated
+          const dimensionedScalar psiFloorVal(Model.psi().dimensions(), VSMALL);
+          psiSOS = pos(Model.psi())/Foam::sqrt(Foam::max(Model.psi(), psiFloorVal));
+      }
+      
 
       surfaceScalarField phivRel = phiv;
       fvc::makeRelative(phivRel,U);

@@ -3,12 +3,15 @@
     writeFewerFields.readIfPresent("writeFewerFields", runTime.controlDict());
 
     conditionalWrite = IOobject::AUTO_WRITE;
-
     if (writeFewerFields)
     {
       conditionalWrite = IOobject::NO_WRITE;
     }
 
+    //Make conditional write flag to generate isenthalpic sound speed when needed, default off
+    Switch writePsiSOS("no");
+    writePsiSOS.readIfPresent("writePsiSOS", runTime.controlDict());
+    
     // x is read from an input file
     Info<< "Reading field x\n" << endl;
     volScalarField x
@@ -180,18 +183,27 @@ volScalarField cpMix((1-x)*(1-y)*cpL + x*(1-y)*cpV + y*Model.cpGas());
 volScalarField alphaMix(Model.K()/(cpMix)); //removed rho from denominator. rho IS mix rho, includes L/V/G
 Model.set_alpha(alphaMix);
 
-/*volScalarField psi2phase
-(
-    IOobject
-    (
-        "psi2phase",
-        runTime.timeName(),
-        mesh,
-        IOobject::NO_READ,
-        IOobject::AUTO_WRITE
-    ),
-    Model.psi()
-);*/
+// only allocate memory for the psiSOS field if it is to be written.
+autoPtr<volScalarField> psiSOSPtr;
+if (writePsiSOS) {
+    Info<< "Will write psiSOS (isenthalpic sound speed)\n" << endl;
+    psiSOSPtr.reset
+        (
+            new volScalarField
+            (
+                IOobject
+                (
+                    "psiSOS",
+                    runTime.timeName(),
+                    mesh,
+                    IOobject::NO_READ,
+                    IOobject::AUTO_WRITE
+                ),
+                mesh,
+                dimensionedScalar(dimensionSet(0, 1, -1, 0, 0, 0, 0), Zero)
+            )
+        );
+}
 
     Info<< "Creating turbulence model\n" << endl;
 

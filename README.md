@@ -44,6 +44,8 @@ New features added:
 
 * Dec 2026: seal field is read on restart if it exists, and the sealing continues rather than jumping to zero.
 
+* Dec 2026: writePsiSOS in controlDict will calculate and write the isenthalpic sound speed (Model.psi()^0.5).
+
 #### HRMFoam_OFv24
 HRMFoam source code for ESI OpenFOAM v22xx up to v24xx.
 DPS' original ported code, without the changes listed above.
